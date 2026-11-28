@@ -19,6 +19,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { FillerBadge } from "@/components/anime/filler-badge";
 import { upsertHistory, isEpisodeFinished, episodeProgress } from "@/lib/storage/history";
 import type { IntroSongData } from "@/components/player/intro-song-badge";
+import { useT } from "@/i18n";
 
 type Member = {
   userId: string;
@@ -63,6 +64,10 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { confirm } = useConfirm();
+  const t = useT();
+  const tRef = useRef(t);
+  // Locale changes update asynchronous feedback without restarting room/media effects.
+  useEffect(() => { tRef.current = t; }, [t]);
   const [room, setRoom] = useState(initialRoom);
   const [members, setMembers] = useState<Member[]>([]);
   const [lines, setLines] = useState<ChatLine[]>([]);
@@ -246,14 +251,14 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
         });
         const data = await res.json().catch(() => null);
         if (!res.ok || !data?.success) {
-          showRoomAlert("Odaya katılamadın", data?.error ?? "Odaya katılmak için izin gerekli.");
+          showRoomAlert(tRef.current("rooms.joinFailedTitle"), data?.error ?? tRef.current("rooms.joinFailedBody"));
           router.replace("/arkadaslar");
           return;
         }
         setMemberReady(true);
         void refreshRoom();
       } catch {
-        showRoomAlert("Odaya katılırken hata oluştu", "Lütfen biraz sonra tekrar dene.");
+        showRoomAlert(tRef.current("rooms.joinErrorTitle"), tRef.current("rooms.joinErrorBody"));
         router.replace("/arkadaslar");
       }
     })();
@@ -276,7 +281,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
         if (!detRes.ok || det?.success === false || !det?.data) {
           setSources({
             status: "error",
-            message: det?.error ?? "Anime bilgisi alınamadı.",
+            message: det?.error ?? tRef.current("rooms.animeInfoFailed"),
           });
           return;
         }
@@ -314,7 +319,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
         );
         const json = await r.json();
         if (!r.ok || json?.success === false) {
-          setSources({ status: "error", message: json?.error ?? "Kaynak alınamadı." });
+          setSources({ status: "error", message: json?.error ?? tRef.current("rooms.sourceFailed") });
           return;
         }
         const groups: SourceGroup[] = (json.groups ?? []).filter(
@@ -378,10 +383,10 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
         if (data.success) {
           setFriends(data.items ?? []);
         } else {
-          setFriendsError(data.error ?? "Arkadaş listesi alınamadı.");
+          setFriendsError(data.error ?? tRef.current("rooms.friendsLoadFailed"));
         }
       } catch {
-        if (active) setFriendsError("Arkadaş listesi alınamadı.");
+        if (active) setFriendsError(tRef.current("rooms.friendsLoadFailed"));
       } finally {
         if (active) setFriendsLoading(false);
       }
@@ -420,7 +425,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
       const host = m.userId === room.hostId ? room.host : null;
       const fallbackName = m.userId === currentUser.id
         ? currentUser.displayName || currentUser.username
-        : mem?.user.displayName || mem?.user.username || host?.displayName || host?.username || "Misafir";
+        : mem?.user.displayName || mem?.user.username || host?.displayName || host?.username || t("rooms.guest");
       setLines((prev) => [
         ...prev,
         {
@@ -437,7 +442,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
         },
       ]);
     },
-    [currentUser.avatarUrl, currentUser.displayName, currentUser.id, currentUser.username, members, room.host, room.hostId]
+    [currentUser.avatarUrl, currentUser.displayName, currentUser.id, currentUser.username, members, room.host, room.hostId, t]
   );
 
   const onMember = useCallback(
@@ -451,10 +456,11 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
           displayName: null,
           text:
             m.event === "join"
-              ? "Bir kullanıcı odaya katıldı."
-              : "Bir kullanıcı odadan ayrıldı.",
+              ? t("rooms.memberJoined")
+              : t("rooms.memberLeft"),
           ts: Date.now(),
           system: true,
+          systemKey: m.event === "join" ? "rooms.memberJoined" : "rooms.memberLeft",
         },
       ]);
       refreshRoom();
@@ -504,7 +510,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
         }
       }
     },
-    [refreshRoom, room.episodeId, room.episodeName]
+    [refreshRoom, room.episodeId, room.episodeName, t]
   );
 
   const [mutedByAutoplay, setMutedByAutoplay] = useState(false);
@@ -633,14 +639,14 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
   }, []);
 
   const onKicked = useCallback(() => {
-    showRoomAlert("Odadan çıkarıldın", "Oda erişimin sonlandırıldı ve arkadaşlar sayfasına yönlendirileceksin.");
+    showRoomAlert(t("rooms.kickedTitle"), t("rooms.kickedBody"));
     router.replace("/arkadaslar");
-  }, [router, showRoomAlert]);
+  }, [router, showRoomAlert, t]);
 
   const onClosed = useCallback(() => {
-    showRoomAlert("Oda kapatıldı", "Host bu odayı kapattığı için oturum sonlandırıldı.");
+    showRoomAlert(t("rooms.closedTitle"), t("rooms.closedBody"));
     router.replace("/arkadaslar");
-  }, [router, showRoomAlert]);
+  }, [router, showRoomAlert, t]);
 
   const { ready, sendChat, sendPlayback } = useRoomSocket(memberReady ? room.id : null, {
     onChat,
@@ -840,10 +846,10 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
   async function leaveRoom() {
     if (isHost) {
       const ok = await confirm({
-        title: "Odadan ayrıl",
-        description: "Host olarak ayrılırsan oda kapanır. Devam etmek istiyor musun?",
-        confirmText: "Ayrıl ve kapat",
-        cancelText: "Vazgeç",
+        title: t("rooms.leaveTitle"),
+        description: t("rooms.leaveBody"),
+        confirmText: t("rooms.leaveConfirm"),
+        cancelText: t("rooms.dismiss"),
         variant: "danger",
       });
       if (!ok) return;
@@ -869,12 +875,12 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
 
   async function kickUser(userId: string, ban = false) {
     const ok = await confirm({
-      title: ban ? "Kullanıcıyı banla" : "Kullanıcıyı odadan çıkar",
+      title: ban ? t("rooms.kickTitleBan") : t("rooms.kickTitle"),
       description: ban
-        ? "Bu işlem kullanıcının odaya tekrar katılmasını engeller."
-        : "Kullanıcı anında odadan çıkarılacak.",
-      confirmText: ban ? "Banla" : "Çıkar",
-      cancelText: "Vazgeç",
+        ? t("rooms.kickBodyBan")
+        : t("rooms.kickBody"),
+      confirmText: ban ? t("rooms.kickConfirmBan") : t("rooms.kickConfirm"),
+      cancelText: t("rooms.dismiss"),
       variant: "danger",
     });
     if (!ok) return;
@@ -897,9 +903,9 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
       if (data.invite?.inviteUrl) {
         setInviteLink(`${location.origin}${data.invite.inviteUrl}`);
       }
-      showRoomAlert("Davet gönderildi", "Seçili kişiye oda daveti başarıyla iletildi.");
+      showRoomAlert(t("rooms.inviteSentTitle"), t("rooms.inviteSentBody"));
     } else {
-      showRoomAlert("Davet gönderilemedi", data.error ?? "İşlem tamamlanamadı.");
+      showRoomAlert(t("rooms.inviteFailedTitle"), data.error ?? t("rooms.inviteFailedBody"));
     }
   }
 
@@ -970,7 +976,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
             type="button"
             onClick={() => setRoomAlert((prev) => ({ ...prev, open: false }))}
             className="rounded-full p-1.5 text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
-            aria-label="Kapat"
+            aria-label={t("common.close")}
           >
             <X className="h-4 w-4" />
           </button>
@@ -981,7 +987,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
             onClick={() => setRoomAlert((prev) => ({ ...prev, open: false }))}
             className="rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-medium text-[var(--primary-foreground)]"
           >
-            Tamam
+            {t("rooms.ok")}
           </button>
         </div>
       </div>
@@ -995,7 +1001,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
         onClick={() => setChatOverlayEnabled((v) => !v)}
         className="inline-flex h-9 items-center gap-1 rounded-full border border-white/30 bg-black/55 px-3 text-xs text-white backdrop-blur"
       >
-        <MessageSquare className="h-3.5 w-3.5" /> {chatOverlayEnabled ? "Balonlar açık" : "Balonlar kapalı"}
+        <MessageSquare className="h-3.5 w-3.5" /> {chatOverlayEnabled ? t("rooms.overlayOn") : t("rooms.overlayOff")}
       </button>
     </div>
   ) : null;
@@ -1004,7 +1010,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
     miniInviteCollapsed ? (
       <button
         type="button"
-        aria-label="Davet"
+        aria-label={t("rooms.inviteAria")}
         onClick={() => setMiniInviteCollapsed(false)}
         className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-black/60 text-white"
       >
@@ -1012,18 +1018,21 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
       </button>
     ) : (
       <div className="animate-room-chat-float w-[min(88vw,320px)] rounded-xl border border-white/25 bg-black/70 p-2.5 text-white backdrop-blur">
-        <div className="text-xs font-semibold">Birlikte izleme daveti</div>
+        <div className="text-xs font-semibold">{t("rooms.miniInviteTitle")}</div>
         <p className="mt-1 text-[11px] text-white/90">
-          {(miniInvite.displayName || miniInvite.username || "Biri")} seni {miniInvite.animeName || "bir odaya"} davet ediyor.
+          {t("rooms.miniInviteBody", {
+            name: miniInvite.displayName || miniInvite.username || t("rooms.miniInviteAnonymous"),
+            anime: miniInvite.animeName || t("rooms.miniInviteFallbackAnime"),
+          })}
         </p>
         <div className="mt-2 flex gap-2">
           <button type="button" onClick={() => void respondMiniInvite("accept")} className="flex-1 rounded-full bg-[var(--primary)] px-3 py-1.5 text-xs font-medium text-[var(--primary-foreground)]">
-            Kabul
+            {t("rooms.accept")}
           </button>
           <button type="button" onClick={() => void respondMiniInvite("decline")} className="rounded-full border border-white/30 px-3 py-1.5 text-xs">
-            Reddet
+            {t("rooms.decline")}
           </button>
-          <button type="button" onClick={() => updateMiniInvite(null)} className="rounded-full border border-white/30 p-1.5">
+          <button type="button" aria-label={t("common.close")} onClick={() => updateMiniInvite(null)} className="rounded-full border border-white/30 p-1.5">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -1077,16 +1086,16 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
             type="button"
             onClick={() => void toggleVisibility()}
             disabled={visibilityBusy}
-            aria-label={room.isPublic ? "Özel yap" : "Açık yap"}
+            aria-label={room.isPublic ? t("rooms.makePrivate") : t("rooms.makePublic")}
             className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-[11px] sm:px-3 sm:text-xs hover:bg-[var(--muted)] disabled:opacity-60"
           >
             {visibilityBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : room.isPublic ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-            {room.isPublic ? "Açık oda" : "Özel oda"}
+            {room.isPublic ? t("rooms.publicRoom") : t("rooms.privateRoom")}
           </button>
         ) : (
           <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-[11px] sm:px-3 sm:text-xs">
             {room.isPublic ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-            {room.isPublic ? "Açık oda" : "Özel oda"}
+            {room.isPublic ? t("rooms.publicRoom") : t("rooms.privateRoom")}
           </span>
         )}
         </div>
@@ -1096,7 +1105,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
           onClick={() => void copyText(room.code, "code")}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-[11px] sm:px-3 sm:text-xs hover:bg-[var(--muted)]"
         >
-          <Copy className="h-3 w-3" /> {copied && copiedWhat === "code" ? "Kod kopyalandı!" : `Kod: ${room.code}`}
+          <Copy className="h-3 w-3" /> {copied && copiedWhat === "code" ? t("rooms.codeCopied") : t("rooms.codeLabel", { code: room.code })}
         </button>
         <button
           type="button"
@@ -1105,14 +1114,14 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-[11px] sm:px-3 sm:text-xs hover:bg-[var(--muted)] disabled:opacity-60"
         >
           {inviteBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Link2 className="h-3 w-3" />}
-          {copied && copiedWhat === "link" ? "Bağlantı kopyalandı!" : "Davet linki"}
+          {copied && copiedWhat === "link" ? t("rooms.linkCopied") : t("rooms.inviteLink")}
         </button>
         <button
           type="button"
           onClick={() => setShowInvite((v) => !v)}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-[11px] sm:px-3 sm:text-xs hover:bg-[var(--muted)]"
         >
-          <UserPlus className="h-3 w-3" /> Davet et
+          <UserPlus className="h-3 w-3" /> {t("rooms.inviteAction")}
         </button>
         <button
           type="button"
@@ -1120,7 +1129,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-[11px] sm:px-3 sm:text-xs text-red-500 hover:bg-red-500/15"
         >
           {isHost ? <DoorOpen className="h-3 w-3" /> : <LogOut className="h-3 w-3" />}
-          {isHost ? "Odayı kapat" : "Ayrıl"}
+          {isHost ? t("rooms.closeRoom") : t("rooms.leave")}
         </button>
         </div>
       </div>
@@ -1234,7 +1243,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
                     onClick={() => prevEpisode && void changeEpisode(prevEpisode)}
                     className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1 text-xs disabled:opacity-50 min-h-[36px]"
                   >
-                    <ChevronLeft className="h-3.5 w-3.5" /> Önceki
+                    <ChevronLeft className="h-3.5 w-3.5" /> {t("common.previous")}
                   </button>
                   <button
                     type="button"
@@ -1242,7 +1251,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
                     onClick={() => nextEpisode && void changeEpisode(nextEpisode)}
                     className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1 text-xs disabled:opacity-50 min-h-[36px]"
                   >
-                    Sonraki <ChevronRight className="h-3.5 w-3.5" />
+                    {t("common.next")} <ChevronRight className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
@@ -1250,7 +1259,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
                     className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 text-xs min-h-[36px]"
                   >
                     <Play className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{currentEpisode?.name || room.episodeName || "Bölüm seç"}</span>
+                    <span className="truncate">{currentEpisode?.name || room.episodeName || t("rooms.episodeFallback")}</span>
                   </button>
                   {showEpisodePicker && (
                     <div className="w-full">
@@ -1270,13 +1279,13 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
               <div className="mt-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-lg font-bold">
-                    {currentEpisode?.name || room.episodeName || "Bölüm"}
+                    {currentEpisode?.name || room.episodeName || t("rooms.episodeLabel")}
                   </h2>
                   {currentEpisode?.filler && <FillerBadge className="text-[11px]" />}
                 </div>
                 <p className="text-sm text-[var(--muted-foreground)]">
-                  {seasonName && <span>{seasonName}{currentEpisode?.number ? ` · Bölüm ${currentEpisode.number}` : ""}</span>}
-                  {!seasonName && currentEpisode?.number && <span>Bölüm {currentEpisode.number}</span>}
+                  {seasonName && <span>{currentEpisode?.number ? t("rooms.seasonEpisode", { season: seasonName, number: currentEpisode.number }) : seasonName}</span>}
+                  {!seasonName && currentEpisode?.number && <span>{t("rooms.episodeWithNumber", { number: currentEpisode.number })}</span>}
                   {!seasonName && !currentEpisode?.number && room.animeName && <span>{room.animeName}</span>}
                 </p>
                 {currentEpisode?.overview && (
@@ -1288,7 +1297,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
               {!isHost && (
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-[var(--muted-foreground)]">
                   <span>
-                    <Shield className="mr-1 inline h-3 w-3" /> Oynatmayı host yönetir.
+                    <Shield className="mr-1 inline h-3 w-3" /> {t("rooms.hostControls")}
                   </span>
                   {mutedByAutoplay && (
                     <button
@@ -1303,7 +1312,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
                       }}
                       className="inline-flex items-center gap-1 rounded-full border border-[var(--primary)]/40 bg-[var(--primary)]/10 px-2.5 py-1 text-[var(--primary)] hover:bg-[var(--primary)]/15"
                     >
-                      <Volume2 className="h-3 w-3" /> Sesi aç
+                      <Volume2 className="h-3 w-3" /> {t("rooms.unmute")}
                     </button>
                   )}
                 </div>
@@ -1312,7 +1321,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
           )}
 
           <div className="mt-3 sm:mt-4 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 sm:p-3">
-            <h2 className="text-sm font-semibold">Üyeler ({members.length})</h2>
+            <h2 className="text-sm font-semibold">{t("rooms.members", { count: members.length })}</h2>
             <ul className="mt-2 grid gap-2 sm:grid-cols-2">
               {members.map((m) => {
                 const p = presence.get(m.userId);
@@ -1359,7 +1368,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
                       <button
                         type="button"
                         onClick={() => kickUser(m.userId, false)}
-                        aria-label="At"
+                        aria-label={t("rooms.kickAria")}
                         className="rounded-full p-1.5 text-[var(--muted-foreground)] hover:bg-red-500/10 hover:text-red-500"
                       >
                         <UserX className="h-4 w-4" />
@@ -1417,6 +1426,7 @@ function InvitePanel({
   friendsLoading: boolean;
   friendsError: string | null;
 }) {
+  const t = useT();
   const [selectedFriendId, setSelectedFriendId] = useState("");
   const [query, setQuery] = useState("");
   const filteredFriends = useMemo(() => {
@@ -1430,22 +1440,22 @@ function InvitePanel({
     <div className="mb-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 sm:p-3">
       <div className="grid gap-3 md:grid-cols-[1.2fr_1fr]">
         <div className="space-y-2">
-          <p className="text-xs font-medium text-[var(--muted-foreground)]">Arkadaş seçerek davet</p>
+          <p className="text-xs font-medium text-[var(--muted-foreground)]">{t("rooms.invitePanelTitle")}</p>
           {friendsError ? <p className="text-xs text-red-500">{friendsError}</p> : null}
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Arkadaş ara..."
+              placeholder={t("rooms.searchFriendPlaceholder")}
               className="h-9 w-full rounded-full border border-[var(--border)] bg-[var(--background)] pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)]"
             />
           </div>
           <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
             {friendsLoading ? (
-              <p className="text-xs text-[var(--muted-foreground)]">Yükleniyor...</p>
+              <p className="text-xs text-[var(--muted-foreground)]">{t("common.loading")}</p>
             ) : filteredFriends.length === 0 ? (
-              <p className="text-xs text-[var(--muted-foreground)]">Arkadaş bulunamadı.</p>
+              <p className="text-xs text-[var(--muted-foreground)]">{t("rooms.friendsEmpty")}</p>
             ) : (
               filteredFriends.map((f) => {
                 const selected = selectedFriendId === f.id;
@@ -1487,15 +1497,15 @@ function InvitePanel({
               }}
               className="h-9 rounded-full bg-[var(--primary)] px-4 py-1.5 text-sm font-medium text-[var(--primary-foreground)] disabled:opacity-50"
             >
-              Davet Gönder
+              {t("rooms.inviteSend")}
             </button>
           </div>
         </div>
         <div className="space-y-2 text-xs">
-          <p className="font-medium text-[var(--muted-foreground)]">Kod veya bağlantı ile katılım</p>
+          <p className="font-medium text-[var(--muted-foreground)]">{t("rooms.joinWithCode")}</p>
           <div className="flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-2">
             <span className="truncate font-semibold tracking-[0.16em]">{inviteCode}</span>
-            <button type="button" onClick={onCopyCode} className="ml-auto text-[var(--primary)] hover:opacity-80">
+            <button type="button" aria-label={t("rooms.copyCode")} onClick={onCopyCode} className="ml-auto text-[var(--primary)] hover:opacity-80">
               <Copy className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -1504,7 +1514,7 @@ function InvitePanel({
             onClick={onCopyLink}
             className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-2 text-sm hover:bg-[var(--muted)]"
           >
-            {inviteLink ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />} {inviteLink ? "Bağlantıyı tekrar kopyala" : "Bağlantı oluştur ve kopyala"}
+            {inviteLink ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />} {inviteLink ? t("rooms.copyLinkAgain") : t("rooms.createAndCopyLink")}
           </button>
         </div>
       </div>
@@ -1514,7 +1524,7 @@ function InvitePanel({
           onClick={onClose}
           className="rounded-full border border-[var(--border)] px-4 py-1.5 text-sm"
         >
-          Kapat
+          {t("common.close")}
         </button>
       </div>
     </div>
@@ -1532,6 +1542,7 @@ function EpisodePickerPanel({
   onSelect: (ep: EpisodeData) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const activeItemRef = useRef<HTMLLIElement | null>(null);
 
@@ -1560,10 +1571,10 @@ function EpisodePickerPanel({
     <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)]/96 p-3 shadow-lg backdrop-blur">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold">Bölüm Seç</h3>
-          <p className="text-xs text-[var(--muted-foreground)]">İzlemek istediğin bölümü seç.</p>
+          <h3 className="text-sm font-semibold">{t("rooms.pickerTitle")}</h3>
+          <p className="text-xs text-[var(--muted-foreground)]">{t("rooms.pickerSubtitle")}</p>
         </div>
-        <button type="button" onClick={onClose} className="rounded-full border border-[var(--border)] p-2">
+        <button type="button" aria-label={t("common.close")} onClick={onClose} className="rounded-full border border-[var(--border)] p-2">
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -1572,7 +1583,7 @@ function EpisodePickerPanel({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Bölüm ara..."
+          placeholder={t("rooms.searchEpisodePlaceholder")}
           className="h-9 w-full rounded-full border border-[var(--border)] bg-[var(--background)] pl-9 pr-3 text-sm outline-none focus:border-[var(--primary)]"
         />
       </div>
@@ -1600,7 +1611,7 @@ function EpisodePickerPanel({
                   </div>
                 </div>
                 <div className="min-w-0 flex-1 py-1">
-                  <p className="text-xs text-[var(--muted-foreground)]">Bölüm {ep.number ?? "-"}</p>
+                  <p className="text-xs text-[var(--muted-foreground)]">{t("rooms.episodeWithNumber", { number: ep.number ?? "-" })}</p>
                   <h4 className="line-clamp-1 text-sm font-semibold">{ep.name}</h4>
                   {ep.overview ? <p className="mt-0.5 line-clamp-2 text-xs text-[var(--muted-foreground)]">{ep.overview}</p> : null}
                 </div>

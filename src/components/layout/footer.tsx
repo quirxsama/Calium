@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { T } from "@/components/i18n/t";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 
 export function Footer() {
   return (
@@ -17,24 +19,27 @@ export function Footer() {
               />
               Calium
             </div>
-            <p>Anime izleme platformu. İçerikler üçüncü taraf kaynaklardan sağlanmaktadır.</p>
+            <p>
+              <T k="footer.tagline" />
+            </p>
           </div>
 
-          <div className="flex items-center gap-4 text-sm">
+          <div className="flex flex-wrap items-center gap-4 text-sm">
             <Link href="/indir" className="transition hover:text-[var(--foreground)]">
-              Mobil Uygulama (APK)
+              <T k="footer.mobileApp" />
             </Link>
             <Link href="/iletisim" className="transition hover:text-[var(--foreground)]">
-              İletişim
+              <T k="footer.contact" />
             </Link>
+            <LanguageSwitcher />
           </div>
 
           <div className="text-xs md:text-right">
-            <p>© {new Date().getFullYear()} Calium</p>
+            <p>
+              <T k="footer.copyright" vars={{ year: new Date().getFullYear() }} />
+            </p>
             <p className="max-w-md">
-              Bu site içeriklerin telif haklarını sağlamaz. Tüm haklar ilgili
-              lisans sahiplerine aittir. İçerik bildirimleri için yayıncıya
-              başvurunuz.
+              <T k="footer.disclaimer" />
             </p>
           </div>
         </div>

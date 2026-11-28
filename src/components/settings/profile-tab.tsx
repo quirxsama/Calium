@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n";
 
 import { useRef, useState, useEffect } from "react";
 import Image from "next/image";
@@ -7,6 +8,7 @@ import { AniziumImage } from "@/components/anime/anizium-image";
 import { Loader2, Save, Eye, EyeOff, Upload, ChevronLeft, ChevronRight, Search, X, Clock } from "lucide-react";
 
 export function ProfileTab() {
+  const t = useT();
   const { user, updateUser } = useAuth();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [displayName, setDisplayName] = useState(user?.displayName ?? "");
@@ -140,14 +142,14 @@ export function ProfileTab() {
   async function handleAvatarFile(file: File | null) {
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
-      setMessage({ type: "error", text: "Avatar boyutu en fazla 5MB olabilir." });
+      setMessage({ type: "error", text: t("profileSettings.avatarTooLarge") });
       return;
     }
 
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result ?? ""));
-      reader.onerror = () => reject(new Error("Dosya okunamadı."));
+      reader.onerror = () => reject(new Error(t("profileSettings.fileReadError")));
       reader.readAsDataURL(file);
     });
 
@@ -170,16 +172,16 @@ export function ProfileTab() {
 
     if (data.success) {
       updateUser(data.user);
-      setMessage({ type: "success", text: "Profil güncellendi." });
+      setMessage({ type: "success", text: t("profileSettings.saved") });
     } else {
-      setMessage({ type: "error", text: data.error ?? "Bir hata oluştu." });
+      setMessage({ type: "error", text: data.error ?? t("common.error") });
     }
   }
 
   return (
     <div>
-      <h2 className="mb-1 text-lg font-semibold text-[var(--foreground)]">Profil</h2>
-      <p className="mb-6 text-sm text-[var(--muted-foreground)]">Profil bilgilerinizi ve görünürlük ayarlarınızı düzenleyin.</p>
+      <h2 className="mb-1 text-lg font-semibold text-[var(--foreground)]">{t("settings.tabs.profile")}</h2>
+      <p className="mb-6 text-sm text-[var(--muted-foreground)]">{t("profileSettings.subtitle")}</p>
 
       {message && (
         <div className={`mb-4 rounded-lg border px-4 py-3 text-sm ${message.type === "success" ? "border-green-500/30 bg-green-500/10 text-green-400" : "border-red-500/30 bg-red-500/10 text-red-400"}`}>
@@ -188,7 +190,7 @@ export function ProfileTab() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-5 max-w-lg">
-        <Field label="Görünen Ad" htmlFor="displayName">
+        <Field label={t("profileSettings.displayName")} htmlFor="displayName">
           <input
             id="displayName"
             value={displayName}
@@ -199,7 +201,7 @@ export function ProfileTab() {
           />
         </Field>
 
-        <Field label="Hakkımda" htmlFor="bio">
+        <Field label={t("profileSettings.bio")} htmlFor="bio">
           <textarea
             id="bio"
             value={bio}
@@ -207,19 +209,19 @@ export function ProfileTab() {
             maxLength={500}
             rows={3}
             className="w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/30"
-            placeholder="Kendinizden bahsedin…"
+            placeholder={t("profileSettings.bioPlaceholder")}
           />
           <p className="mt-1 text-xs text-[var(--muted-foreground)]">{bio.length}/500</p>
         </Field>
 
-        <Field label="Avatar" htmlFor="avatarUrl">
+        <Field label={t("profileSettings.avatar")} htmlFor="avatarUrl">
           <div className="space-y-3">
             {avatarUrl && (
               <div className="flex items-center gap-3">
                 <div className="relative h-16 w-16 overflow-hidden rounded-full border border-[var(--border)]">
-                  <Image src={avatarUrl} alt="Avatar" fill sizes="64px" className="object-cover" />
+                  <Image src={avatarUrl} alt={t("profileSettings.avatar")} fill sizes="64px" className="object-cover" />
                 </div>
-                <span className="text-xs text-[var(--muted-foreground)]">Mevcut avatar</span>
+                <span className="text-xs text-[var(--muted-foreground)]">{t("profileSettings.currentAvatar")}</span>
               </div>
             )}
 
@@ -249,7 +251,7 @@ export function ProfileTab() {
                 className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] px-4 py-2 text-sm font-medium text-[var(--foreground)] transition hover:bg-[var(--muted)]"
               >
                 <Upload className="h-4 w-4" />
-                Cihazdan yükle
+                {t("profileSettings.uploadFromDevice")}
               </button>
               {avatarUrl && (
                 <button
@@ -257,7 +259,7 @@ export function ProfileTab() {
                   onClick={() => setAvatarUrl("")}
                   className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-medium text-[var(--muted-foreground)] transition hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
                 >
-                  Kaldır
+                  {t("common.remove")}
                 </button>
               )}
             </div>
@@ -269,7 +271,7 @@ export function ProfileTab() {
                   type="text"
                   value={animeQuery}
                   onChange={(e) => setAnimeQuery(e.target.value)}
-                  placeholder="Anime ara ve karakter avatarı seç…"
+                  placeholder={t("profileSettings.avatarSearchPlaceholder")}
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] py-2.5 pl-9 pr-9 text-sm outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/30"
                 />
                 {animeQuery && (
@@ -287,7 +289,7 @@ export function ProfileTab() {
                 <div className="absolute z-20 mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] p-3 shadow-lg">
                   <div className="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
                     <Loader2 className="h-3 w-3 animate-spin" />
-                    Aranıyor…
+                    {t("profileSettings.searching")}
                   </div>
                 </div>
               )}
@@ -318,7 +320,7 @@ export function ProfileTab() {
             {loadingPresets && (
               <div className="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
                 <Loader2 className="h-3 w-3 animate-spin" />
-                {presetSource ? `"${presetSource}" karakterleri yükleniyor…` : "Hazır avatarlar yükleniyor…"}
+                {presetSource ? t("profileSettings.presetsLoading", { source: presetSource }) : t("profileSettings.presetsLoadingGeneric")}
               </div>
             )}
 
@@ -326,7 +328,7 @@ export function ProfileTab() {
               <div>
                 <div className="mb-2 flex items-center justify-between">
                   <p className="text-xs font-medium text-[var(--foreground)]">
-                    {presetSource ? `"${presetSource}" karakterleri` : "Popüler avatarlar"}
+                    {presetSource ? t("profileSettings.presetsSource", { source: presetSource }) : t("profileSettings.popularAvatars")}
                   </p>
                   {presetSource && (
                     <button
@@ -334,7 +336,7 @@ export function ProfileTab() {
                       onClick={resetToPopular}
                       className="text-[10px] text-[var(--primary)] transition hover:underline"
                     >
-                      Popülerlere dön
+                      {t("profileSettings.backToPopular")}
                     </button>
                   )}
                 </div>
@@ -345,7 +347,7 @@ export function ProfileTab() {
                       presetsScrollRef.current?.scrollBy({ left: -128, behavior: "smooth" });
                     }}
                     className="hidden shrink-0 rounded-lg border border-[var(--border)] p-1.5 text-[var(--muted-foreground)] transition hover:bg-[var(--muted)] hover:text-[var(--foreground)] md:inline-flex"
-                    aria-label="Önceki avatarlar"
+                    aria-label={t("profileSettings.previousAvatars")}
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
@@ -385,7 +387,7 @@ export function ProfileTab() {
                       presetsScrollRef.current?.scrollBy({ left: 128, behavior: "smooth" });
                     }}
                     className="hidden shrink-0 rounded-lg border border-[var(--border)] p-1.5 text-[var(--muted-foreground)] transition hover:bg-[var(--muted)] hover:text-[var(--foreground)] md:inline-flex"
-                    aria-label="Sonraki avatarlar"
+                    aria-label={t("profileSettings.nextAvatars")}
                   >
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -396,36 +398,36 @@ export function ProfileTab() {
         </Field>
 
         <div className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--background)] p-4">
-          <h3 className="text-sm font-medium text-[var(--foreground)]">Gizlilik</h3>
+          <h3 className="text-sm font-medium text-[var(--foreground)]">{t("profileSettings.privacy")}</h3>
           <Toggle
             checked={profilePublic}
             onChange={setProfilePublic}
-            label="Profil herkese açık"
-            description="Kapatırsanız profiliniz sadece size görünür."
+            label={t("profileSettings.profilePublic")}
+            description={t("profileSettings.profilePublicDesc")}
             iconOn={<Eye className="h-4 w-4" />}
             iconOff={<EyeOff className="h-4 w-4" />}
           />
           <Toggle
             checked={listsPublic}
             onChange={setListsPublic}
-            label="Listeler herkese açık"
-            description="Kapatırsanız listeleriniz sadece size görünür."
+            label={t("profileSettings.listsPublic")}
+            description={t("profileSettings.listsPublicDesc")}
             iconOn={<Eye className="h-4 w-4" />}
             iconOff={<EyeOff className="h-4 w-4" />}
           />
           <Toggle
             checked={historyPublic}
             onChange={setHistoryPublic}
-            label="Son izlenenler herkese açık"
-            description="Kapatırsanız profilinizdeki son 5 izleme kaydı sadece size görünür."
+            label={t("profileSettings.historyPublic")}
+            description={t("profileSettings.historyPublicDesc")}
             iconOn={<Clock className="h-4 w-4" />}
             iconOff={<EyeOff className="h-4 w-4" />}
           />
           <Toggle
             checked={commentsPublic}
             onChange={setCommentsPublic}
-            label="Yorumlar profilimde görünsün"
-            description="Kapatırsanız seri ve bölüm yorumlarınız profilinizde yalnızca size görünür."
+            label={t("profileSettings.commentsPublic")}
+            description={t("profileSettings.commentsPublicDesc")}
             iconOn={<Eye className="h-4 w-4" />}
             iconOff={<EyeOff className="h-4 w-4" />}
           />
@@ -437,7 +439,7 @@ export function ProfileTab() {
           className="flex items-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--primary-foreground)] transition hover:opacity-90 disabled:opacity-50"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          Kaydet
+          {t("common.save")}
         </button>
       </form>
     </div>

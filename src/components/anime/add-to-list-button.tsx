@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth/context";
 import { ListPlus, Loader2, Check, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 
 interface ListInfo {
   id: string;
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export function AddToListButton({ animeId, animeName, poster }: Props) {
+  const t = useT();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [lists, setLists] = useState<ListInfo[]>([]);
@@ -108,16 +110,16 @@ export function AddToListButton({ animeId, animeName, poster }: Props) {
       <button
         onClick={handleOpen}
         className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 py-2.5 text-sm font-semibold transition hover:bg-[var(--muted)]"
-        aria-label="Listeye ekle"
+        aria-label={t("animePage.addToList")}
       >
         <ListPlus className="h-4 w-4" />
-        Listeye Ekle
+        {t("animePage.addToList")}
       </button>
 
       {open && (
         <div className="absolute left-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-xl shadow-black/20">
           <div className="border-b border-[var(--border)] px-4 py-3">
-            <p className="text-sm font-medium text-[var(--foreground)]">Listeye Ekle</p>
+            <p className="text-sm font-medium text-[var(--foreground)]">{t("animePage.addToList")}</p>
           </div>
 
           {loading ? (
@@ -126,9 +128,9 @@ export function AddToListButton({ animeId, animeName, poster }: Props) {
             </div>
           ) : lists.length === 0 ? (
             <div className="px-4 py-4 text-center text-sm text-[var(--muted-foreground)]">
-              <p>Henüz listeniz yok.</p>
+              <p>{t("animePage.noLists")}</p>
               <a href="/listelerim" className="mt-1 inline-block text-[var(--primary)] hover:underline">
-                Liste oluştur
+                {t("animePage.createList")}
               </a>
             </div>
           ) : (

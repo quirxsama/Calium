@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Users2, X, Check } from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
+import { useT, type TFunction } from "@/i18n";
 
 type InvitePayload = {
   id: string;
@@ -28,6 +29,7 @@ const AUTO_DISMISS_MS = 15_000;
  * sağ alt köşede pop-up olarak gösterir. DND açıksa hiç göstermez.
  */
 export function InviteToast() {
+  const t = useT();
   const { user } = useAuth();
   const router = useRouter();
   const [active, setActive] = useState<InvitePayload[]>([]);
@@ -140,19 +142,19 @@ export function InviteToast() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold">
-                {toastTitle(it.type)}
+                {toastTitle(t, it.type)}
               </p>
               <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
                 <span className="font-medium text-[var(--foreground)]">
-                  {it.displayName || it.username || "Biri"}
+                  {it.displayName || it.username || t("social.someone")}
                 </span>{" "}
-                {toastBody(it)}
+                {toastBody(it, t)}
               </p>
             </div>
             <button
               type="button"
               onClick={() => dismiss(it.id)}
-              aria-label="Kapat"
+              aria-label={t("common.close")}
               className="rounded-full p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
             >
               <X className="h-4 w-4" />
@@ -165,7 +167,7 @@ export function InviteToast() {
                 onClick={() => void respondToast(it, "accept")}
                 className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[var(--primary)] px-3 py-1.5 text-xs font-medium text-[var(--primary-foreground)] hover:opacity-90"
               >
-                <Check className="h-3.5 w-3.5" /> Odaya Git
+                <Check className="h-3.5 w-3.5" /> {t("social.goToRoom")}
               </button>
             ) : (
               <>
@@ -174,14 +176,14 @@ export function InviteToast() {
                   onClick={() => void respondToast(it, "accept")}
                   className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[var(--primary)] px-3 py-1.5 text-xs font-medium text-[var(--primary-foreground)] hover:opacity-90"
                 >
-                  <Check className="h-3.5 w-3.5" /> {it.type === "room_join_request" || it.type === "offline_invite" ? "Kabul Et" : "Katıl"}
+                  <Check className="h-3.5 w-3.5" /> {it.type === "room_join_request" || it.type === "offline_invite" ? t("social.accept") : t("friends.join")}
                 </button>
                 <button
                   type="button"
                   onClick={() => void respondToast(it, "decline")}
                   className="inline-flex items-center justify-center rounded-full border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
                 >
-                  Reddet
+                  {t("social.decline")}
                 </button>
               </>
             )}
@@ -214,37 +216,36 @@ function playPing() {
   osc.onended = () => ctx.close();
 }
 
-function toastTitle(type?: string): string {
+function toastTitle(t: TFunction, type?: string): string {
   switch (type) {
     case "room_join_request":
-      return "Odaya katılma isteği";
+      return t("social.toastJoinRequest");
     case "room_join_accepted":
-      return "Katılma isteği kabul edildi";
+      return t("social.toastJoinAccepted");
     case "offline_invite":
-      return "Birlikte izleme isteği";
+      return t("social.toastWatchRequest");
     case "offline_invite_accepted":
-      return "Davet kabul edildi — oda oluşturuldu";
+      return t("social.toastInviteAccepted");
     case "room_request":
-      return "Birlikte izleme çağrısı";
+      return t("social.toastWatchCall");
     default:
-      return "Birlikte izleme daveti";
+      return t("social.toastInvite");
   }
 }
 
-function toastBody(it: InvitePayload): string {
+function toastBody(it: InvitePayload, t: TFunction): string {
   const anime = it.animeName;
   switch (it.type) {
     case "room_join_request":
-      return anime ? `${anime} odanıza katılmak istiyor.` : "odanıza katılmak istiyor.";
+      return anime ? t("social.bodyJoinAnime", { anime }) : t("social.bodyJoin");
     case "room_join_accepted":
-      return anime ? `${anime} odasına davet edildin.` : "katılma isteğini kabul etti.";
+      return anime ? t("social.bodyAcceptedAnime", { anime }) : t("social.bodyAccepted");
     case "offline_invite":
-      return anime ? `seni ${anime} izlemeye çağırıyor.` : "seni birlikte izlemeye çağırıyor.";
-    case "offline_invite_accepted":
-      return anime ? `${anime} için oda oluşturuldu.` : "oda oluşturuldu.";
     case "room_request":
-      return anime ? `seni ${anime} izlemeye çağırıyor.` : "seni birlikte izlemeye çağırıyor.";
+      return anime ? t("social.bodyWatchAnime", { anime }) : t("social.bodyWatch");
+    case "offline_invite_accepted":
+      return anime ? t("social.bodyCreatedAnime", { anime }) : t("social.bodyCreated");
     default:
-      return anime ? `seni ${anime} izlemeye davet etti.` : "seni birlikte izlemeye davet etti.";
+      return anime ? t("social.bodyInviteAnime", { anime }) : t("social.bodyInvite");
   }
 }

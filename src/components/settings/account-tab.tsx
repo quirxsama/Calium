@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -6,14 +7,15 @@ import { useAuth } from "@/lib/auth/context";
 import { Loader2, KeyRound, Mail, Trash2, AlertTriangle, Shield, BellOff, Lock, Users } from "lucide-react";
 
 export function AccountTab() {
+  const t = useT();
   const { user, logout } = useAuth();
   const router = useRouter();
 
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="mb-1 text-lg font-semibold text-[var(--foreground)]">Hesap</h2>
-        <p className="mb-6 text-sm text-[var(--muted-foreground)]">Şifre, email değişikliği ve hesap silme işlemleri.</p>
+        <h2 className="mb-1 text-lg font-semibold text-[var(--foreground)]">{t("settings.tabs.account")}</h2>
+        <p className="mb-6 text-sm text-[var(--muted-foreground)]">{t("accountSettings.subtitle")}</p>
       </div>
 
       <PrivacySection />
@@ -30,6 +32,7 @@ export function AccountTab() {
 }
 
 function PrivacySection() {
+  const t = useT();
   const { user, refresh } = useAuth();
   const [isPrivate, setIsPrivate] = useState<boolean>(!!user?.isPrivate);
   const [dnd, setDnd] = useState<boolean>(!!user?.dndEnabled);
@@ -59,11 +62,11 @@ function PrivacySection() {
   }
 
   return (
-    <Section icon={<Shield className="h-5 w-5" />} title="Gizlilik ve Bildirimler">
+    <Section icon={<Shield className="h-5 w-5" />} title={t("accountSettings.privacyTitle")}>
       <Toggle
         icon={<Lock className="h-4 w-4" />}
-        label="Özel Profil"
-        description="Açıkken profilini ve içeriklerini sadece onayladığın takipçiler görebilir. Takip istekleri gerekir."
+        label={t("accountSettings.privateProfile")}
+        description={t("accountSettings.privateProfileDesc")}
         value={isPrivate}
         loading={savingKey === "isPrivate"}
         onChange={(v) => {
@@ -74,8 +77,8 @@ function PrivacySection() {
       <div className="my-4 border-t border-[var(--border)]" />
       <Toggle
         icon={<BellOff className="h-4 w-4" />}
-        label="Rahatsız Etmeyin (DND)"
-        description="Açıkken davet pop-up'ları ve bildirim sesleri gösterilmez. Bildirimler bildirim merkezinde yine listelenir."
+        label={t("accountSettings.dnd")}
+        description={t("accountSettings.dndDesc")}
         value={dnd}
         loading={savingKey === "dndEnabled"}
         onChange={(v) => {
@@ -86,8 +89,8 @@ function PrivacySection() {
       <div className="my-4 border-t border-[var(--border)]" />
       <Toggle
         icon={<Users className="h-4 w-4" />}
-        label="Çevrimdışı Davetler"
-        description="Siz bir oda açmasanız bile arkadaşlarınız size katılma isteği gönderebilir. Kabul ederseniz otomatik oda oluşur."
+        label={t("accountSettings.offlineInvites")}
+        description={t("accountSettings.offlineInvitesDesc")}
         value={offlineInvites}
         loading={savingKey === "allowOfflineInvites"}
         onChange={(v) => {
@@ -127,6 +130,7 @@ function Toggle({
         disabled={loading}
         role="switch"
         aria-checked={value}
+        aria-label={label}
         className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-[var(--border)] transition disabled:opacity-50 ${
           value ? "bg-[var(--primary)]" : "bg-[var(--muted)]"
         }`}
@@ -142,6 +146,7 @@ function Toggle({
 }
 
 function ChangePasswordSection() {
+  const t = useT();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -159,16 +164,16 @@ function ChangePasswordSection() {
     const data = await res.json();
     setLoading(false);
     if (data.success) {
-      setMessage({ type: "success", text: "Şifre değiştirildi." });
+      setMessage({ type: "success", text: t("accountSettings.passwordChanged") });
       setCurrentPassword("");
       setNewPassword("");
     } else {
-      setMessage({ type: "error", text: data.error ?? "Bir hata oluştu." });
+      setMessage({ type: "error", text: data.error ?? t("common.error") });
     }
   }
 
   return (
-    <Section icon={<KeyRound className="h-5 w-5" />} title="Şifre Değiştir">
+    <Section icon={<KeyRound className="h-5 w-5" />} title={t("accountSettings.changePassword")}>
       {message && <Msg {...message} />}
       <form onSubmit={handleSubmit} className="space-y-3">
         <input
@@ -176,7 +181,7 @@ function ChangePasswordSection() {
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
           required
-          placeholder="Mevcut şifre"
+          placeholder={t("accountSettings.currentPassword")}
           autoComplete="current-password"
           className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/30"
         />
@@ -186,7 +191,7 @@ function ChangePasswordSection() {
           onChange={(e) => setNewPassword(e.target.value)}
           required
           minLength={6}
-          placeholder="Yeni şifre (en az 6 karakter)"
+          placeholder={t("accountSettings.newPassword")}
           autoComplete="new-password"
           className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/30"
         />
@@ -196,7 +201,7 @@ function ChangePasswordSection() {
           className="flex items-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--primary-foreground)] transition hover:opacity-90 disabled:opacity-50"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          Değiştir
+          {t("accountSettings.submitChange")}
         </button>
       </form>
     </Section>
@@ -204,6 +209,7 @@ function ChangePasswordSection() {
 }
 
 function ChangeEmailSection({ email }: { email: string }) {
+  const t = useT();
   const [password, setPassword] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -221,17 +227,17 @@ function ChangeEmailSection({ email }: { email: string }) {
     const data = await res.json();
     setLoading(false);
     if (data.success) {
-      setMessage({ type: "success", text: "Email değiştirildi." });
+      setMessage({ type: "success", text: t("accountSettings.emailChanged") });
       setPassword("");
       setNewEmail("");
     } else {
-      setMessage({ type: "error", text: data.error ?? "Bir hata oluştu." });
+      setMessage({ type: "error", text: data.error ?? t("common.error") });
     }
   }
 
   return (
-    <Section icon={<Mail className="h-5 w-5" />} title="Email Değiştir">
-      <p className="mb-3 text-xs text-[var(--muted-foreground)]">Mevcut: {email}</p>
+    <Section icon={<Mail className="h-5 w-5" />} title={t("accountSettings.changeEmail")}>
+      <p className="mb-3 text-xs text-[var(--muted-foreground)]">{t("accountSettings.currentEmail", { email })}</p>
       {message && <Msg {...message} />}
       <form onSubmit={handleSubmit} className="space-y-3">
         <input
@@ -239,7 +245,7 @@ function ChangeEmailSection({ email }: { email: string }) {
           value={newEmail}
           onChange={(e) => setNewEmail(e.target.value)}
           required
-          placeholder="Yeni email adresi"
+          placeholder={t("accountSettings.newEmail")}
           autoComplete="email"
           className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/30"
         />
@@ -248,7 +254,7 @@ function ChangeEmailSection({ email }: { email: string }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
-          placeholder="Mevcut şifrenizi girin"
+          placeholder={t("accountSettings.confirmCurrentPassword")}
           autoComplete="current-password"
           className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/30"
         />
@@ -258,7 +264,7 @@ function ChangeEmailSection({ email }: { email: string }) {
           className="flex items-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--primary-foreground)] transition hover:opacity-90 disabled:opacity-50"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          Değiştir
+          {t("accountSettings.submitChange")}
         </button>
       </form>
     </Section>
@@ -266,6 +272,7 @@ function ChangeEmailSection({ email }: { email: string }) {
 }
 
 function DeleteAccountSection({ onDeleted }: { onDeleted: () => void }) {
+  const t = useT();
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -284,14 +291,14 @@ function DeleteAccountSection({ onDeleted }: { onDeleted: () => void }) {
     if (data.success) {
       onDeleted();
     } else {
-      setError(data.error ?? "Bir hata oluştu.");
+      setError(data.error ?? t("common.error"));
     }
   }
 
   return (
-    <Section icon={<Trash2 className="h-5 w-5 text-red-400" />} title="Hesabı Sil" danger>
+    <Section icon={<Trash2 className="h-5 w-5 text-red-400" />} title={t("accountSettings.deleteAccount")} danger>
       <p className="mb-3 text-sm text-[var(--muted-foreground)]">
-        Bu işlem geri alınamaz. Tüm verileriniz kalıcı olarak silinir.
+        {t("accountSettings.deleteWarning")}
       </p>
 
       {!confirm ? (
@@ -300,7 +307,7 @@ function DeleteAccountSection({ onDeleted }: { onDeleted: () => void }) {
           className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-5 py-2.5 text-sm font-semibold text-red-400 transition hover:bg-red-500/20"
         >
           <AlertTriangle className="h-4 w-4" />
-          Hesabımı Sil
+          {t("accountSettings.deleteMyAccount")}
         </button>
       ) : (
         <div className="space-y-3">
@@ -309,7 +316,7 @@ function DeleteAccountSection({ onDeleted }: { onDeleted: () => void }) {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Şifrenizi onaylayın"
+            placeholder={t("accountSettings.confirmPassword")}
             autoComplete="current-password"
             className="w-full rounded-xl border border-red-500/30 bg-[var(--background)] px-4 py-3 text-sm outline-none transition focus:ring-2 focus:ring-red-500/30"
           />
@@ -320,7 +327,7 @@ function DeleteAccountSection({ onDeleted }: { onDeleted: () => void }) {
               className="flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              Evet, Sil
+              {t("accountSettings.confirmDelete")}
             </button>
             <button
               onClick={() => {
@@ -330,7 +337,7 @@ function DeleteAccountSection({ onDeleted }: { onDeleted: () => void }) {
               }}
               className="rounded-xl border border-[var(--border)] px-5 py-2.5 text-sm text-[var(--muted-foreground)] transition hover:bg-[var(--muted)]"
             >
-              İptal
+              {t("common.cancel")}
             </button>
           </div>
         </div>

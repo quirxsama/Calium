@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n";
 
 import { useState, useEffect, useRef } from "react";
 import { Save, Loader2 } from "lucide-react";
@@ -6,9 +7,9 @@ import { cn } from "@/lib/utils";
 import { normalizePlayerPreferences, readPlayerPreferences, savePlayerPreferences } from "@/lib/storage/player-preferences";
 
 const DUB_LANGUAGES = [
-  { value: "en", label: "İngilizce" },
-  { value: "tr", label: "Türkçe" },
-  { value: "ja", label: "Japonca" },
+  { value: "en", labelKey: "playerSettings.langEn" },
+  { value: "tr", labelKey: "playerSettings.langTr" },
+  { value: "ja", labelKey: "playerSettings.langJa" },
 ] as const;
 
 const QUALITIES = [
@@ -21,6 +22,7 @@ const QUALITIES = [
 ];
 
 export function PlayerTab() {
+  const t = useT();
   const [autoPlay, setAutoPlay] = useState(true);
   const [autoSkipIntro, setAutoSkipIntro] = useState(false);
   const [holdSpaceToSpeedUp, setHoldSpaceToSpeedUp] = useState(true);
@@ -80,9 +82,9 @@ export function PlayerTab() {
         body: JSON.stringify(prefs),
       });
       if (!res.ok) throw new Error("Preference sync failed");
-      setMessage({ type: "success", text: "Oynatıcı ayarları kaydedildi." });
+      setMessage({ type: "success", text: t("playerSettings.saved") });
     } catch {
-      setMessage({ type: "error", text: "Ayarlar bu cihazda kaydedildi; hesabınızla eşitlenemedi." });
+      setMessage({ type: "error", text: t("playerSettings.syncFailed") });
     } finally {
       setLoading(false);
     }
@@ -90,8 +92,8 @@ export function PlayerTab() {
 
   return (
     <div>
-      <h2 className="mb-1 text-lg font-semibold text-[var(--foreground)]">Oynatıcı</h2>
-      <p className="mb-6 text-sm text-[var(--muted-foreground)]">Video oynatıcı tercihlerinizi ayarlayın.</p>
+      <h2 className="mb-1 text-lg font-semibold text-[var(--foreground)]">{t("settings.tabs.player")}</h2>
+      <p className="mb-6 text-sm text-[var(--muted-foreground)]">{t("playerSettings.subtitle")}</p>
 
       {message && (
         <div className={`mb-4 rounded-lg border px-4 py-3 text-sm ${message.type === "success" ? "border-green-500/30 bg-green-500/10 text-green-400" : "border-red-500/30 bg-red-500/10 text-red-400"}`}>
@@ -102,8 +104,8 @@ export function PlayerTab() {
       <div className="max-w-lg space-y-6" onClickCapture={() => { editedRef.current = true; }}>
         <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
           <div>
-            <p className="text-sm font-medium text-[var(--foreground)]">Otomatik Oynat</p>
-            <p className="text-xs text-[var(--muted-foreground)]">İzleme sayfası yüklendiğinde videoyu otomatik başlat</p>
+            <p className="text-sm font-medium text-[var(--foreground)]">{t("playerSettings.autoPlay")}</p>
+            <p className="text-xs text-[var(--muted-foreground)]">{t("playerSettings.autoPlayDesc")}</p>
           </div>
           <button
             type="button"
@@ -112,7 +114,7 @@ export function PlayerTab() {
               "relative h-6 w-10 rounded-full transition",
               autoPlay ? "bg-[var(--primary)]" : "bg-[var(--muted)]"
             )}
-            aria-label="Otomatik oynat"
+            aria-label={t("playerSettings.autoPlayAria")}
           >
             <div className={cn(
               "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform",
@@ -123,8 +125,8 @@ export function PlayerTab() {
 
         <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
           <div>
-            <p className="text-sm font-medium text-[var(--foreground)]">Introyu Otomatik Atla</p>
-            <p className="text-xs text-[var(--muted-foreground)]">Intro atlama görününce 3 saniye sonra otomatik geç</p>
+            <p className="text-sm font-medium text-[var(--foreground)]">{t("playerSettings.autoSkipIntro")}</p>
+            <p className="text-xs text-[var(--muted-foreground)]">{t("playerSettings.autoSkipIntroDesc")}</p>
           </div>
           <button
             type="button"
@@ -133,7 +135,7 @@ export function PlayerTab() {
               "relative h-6 w-10 rounded-full transition",
               autoSkipIntro ? "bg-[var(--primary)]" : "bg-[var(--muted)]"
             )}
-            aria-label="Introyu otomatik atla"
+            aria-label={t("playerSettings.autoSkipIntroAria")}
           >
             <div className={cn(
               "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform",
@@ -144,8 +146,8 @@ export function PlayerTab() {
 
         <div className="flex items-center justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
           <div>
-            <p id="space-speed-label" className="text-sm font-medium text-[var(--foreground)]">Space ile 2× Hız</p>
-            <p id="space-speed-description" className="text-xs text-[var(--muted-foreground)]">Space tuşunu basılı tutarken 2× hızda izle. Kısa basış videoyu durdurur veya devam ettirir.</p>
+            <p id="space-speed-label" className="text-sm font-medium text-[var(--foreground)]">{t("playerSettings.spaceSpeed")}</p>
+            <p id="space-speed-description" className="text-xs text-[var(--muted-foreground)]">{t("playerSettings.spaceSpeedDesc")}</p>
           </div>
           <button
             type="button"
@@ -167,7 +169,7 @@ export function PlayerTab() {
         </div>
 
         <div>
-          <p className="mb-2 text-sm font-medium text-[var(--foreground)]">Varsayılan Dublaj Dili</p>
+          <p className="mb-2 text-sm font-medium text-[var(--foreground)]">{t("playerSettings.defaultDub")}</p>
           <div className="flex flex-wrap gap-2">
             {DUB_LANGUAGES.map((language) => (
               <button
@@ -180,15 +182,15 @@ export function PlayerTab() {
                     : "border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
                 )}
               >
-                {language.label}
+                {t(language.labelKey)}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-[var(--muted-foreground)]">Seçilen dil yoksa oynatıcı otomatik olarak Japonca dublaja döner.</p>
+          <p className="mt-2 text-xs text-[var(--muted-foreground)]">{t("playerSettings.defaultDubHint")}</p>
         </div>
 
         <div>
-          <p className="mb-2 text-sm font-medium text-[var(--foreground)]">Varsayılan Kalite</p>
+          <p className="mb-2 text-sm font-medium text-[var(--foreground)]">{t("playerSettings.defaultQuality")}</p>
           <div className="flex flex-wrap gap-2">
             {QUALITIES.map((q) => (
               <button
@@ -201,7 +203,7 @@ export function PlayerTab() {
                     : "border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
                 )}
               >
-                {q.label}
+                {q.value === "auto" ? t("playerSettings.qualityAuto") : q.label}
               </button>
             ))}
           </div>
@@ -213,7 +215,7 @@ export function PlayerTab() {
           className="flex items-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--primary-foreground)] transition hover:opacity-90 disabled:opacity-50"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          Kaydet
+          {t("common.save")}
         </button>
       </div>
     </div>

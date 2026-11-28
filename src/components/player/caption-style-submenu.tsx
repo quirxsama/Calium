@@ -1,4 +1,5 @@
 "use client";
+import { useMemo } from "react";
 import { Menu } from "@vidstack/react";
 import {
   DefaultMenuButton,
@@ -12,6 +13,7 @@ import {
   type CaptionOutline,
   type CaptionSettings,
 } from "@/lib/storage/caption-settings";
+import { useT, type TFunction } from "@/i18n";
 
 const FONT_OPTIONS: { label: string; value: CaptionFontFamily }[] = [
   { label: FONT_FAMILY_LABELS.archia, value: "archia" },
@@ -21,26 +23,26 @@ const FONT_OPTIONS: { label: string; value: CaptionFontFamily }[] = [
   { label: FONT_FAMILY_LABELS.system, value: "system" },
 ];
 
-const OUTLINE_OPTIONS: { label: string; value: CaptionOutline }[] = [
-  { label: "Yok", value: "none" },
-  { label: "İnce", value: "thin" },
-  { label: "Orta", value: "medium" },
-  { label: "Kalın", value: "thick" },
+const buildOutlineOptions = (t: TFunction): { label: string; value: CaptionOutline }[] => [
+  { label: t("captions.none"), value: "none" },
+  { label: t("captions.thin"), value: "thin" },
+  { label: t("captions.medium"), value: "medium" },
+  { label: t("captions.thick"), value: "thick" },
 ];
 
-const BACKGROUND_OPTIONS: { label: string; value: CaptionBackground }[] = [
-  { label: "Yok", value: "none" },
-  { label: "Hafif", value: "dim" },
-  { label: "Dolu", value: "solid" },
+const buildBackgroundOptions = (t: TFunction): { label: string; value: CaptionBackground }[] => [
+  { label: t("captions.none"), value: "none" },
+  { label: t("captions.lighter"), value: "dim" },
+  { label: t("captions.solid"), value: "solid" },
 ];
 
-const COLOR_OPTIONS: { label: string; value: string }[] = [
-  { label: "Beyaz", value: "#ffffff" },
-  { label: "Sarı", value: "#ffe14d" },
-  { label: "Turuncu", value: "#ffa94d" },
-  { label: "Kırmızı", value: "#ff6b6b" },
-  { label: "Yeşil", value: "#7bd88f" },
-  { label: "Camgöbeği", value: "#7ad6ff" },
+const buildColorOptions = (t: TFunction): { label: string; value: string }[] => [
+  { label: t("captions.white"), value: "#ffffff" },
+  { label: t("captions.yellow"), value: "#ffe14d" },
+  { label: t("captions.orange"), value: "#ffa94d" },
+  { label: t("captions.red"), value: "#ff6b6b" },
+  { label: t("captions.green"), value: "#7bd88f" },
+  { label: t("captions.cyan"), value: "#7ad6ff" },
 ];
 
 export function CaptionStyleSubmenu({
@@ -52,22 +54,27 @@ export function CaptionStyleSubmenu({
   onUpdate: (patch: Partial<CaptionSettings>) => void;
   onReset: () => void;
 }) {
+  const t = useT();
   const sizePct = Math.round(settings.fontSizeScale * 100);
-  const currentFontLabel = FONT_FAMILY_LABELS[settings.fontFamily];
+  const currentFontLabel = settings.fontFamily === "system" ? t("captions.systemFont") : FONT_FAMILY_LABELS[settings.fontFamily];
+  const fontOptions = useMemo(() => FONT_OPTIONS.map((option) => option.value === "system" ? { ...option, label: t("captions.systemFont") } : option), [t]);
+  const outlineOptions = useMemo(() => buildOutlineOptions(t), [t]);
+  const backgroundOptions = useMemo(() => buildBackgroundOptions(t), [t]);
+  const colorOptions = useMemo(() => buildColorOptions(t), [t]);
 
   return (
     <Menu.Root className="vds-caption-style-menu vds-menu">
-      <DefaultMenuButton label="Altyazı Stili" hint={currentFontLabel} />
+      <DefaultMenuButton label={t("captions.styleButton")} hint={currentFontLabel} />
       <Menu.Items className="vds-menu-items">
-        <DefaultMenuSection label="Yazı Tipi">
+        <DefaultMenuSection label={t("captions.font")}>
           <DefaultMenuRadioGroup
             value={settings.fontFamily}
-            options={FONT_OPTIONS}
+            options={fontOptions}
             onChange={(v: string) => onUpdate({ fontFamily: v as CaptionFontFamily })}
           />
         </DefaultMenuSection>
 
-        <DefaultMenuSection label={`Boyut · ${sizePct}%`}>
+        <DefaultMenuSection label={t("captions.sizeCompact", { percent: sizePct })}>
           <div className="anizium-player-settings-row">
             <input
               type="range"
@@ -76,43 +83,43 @@ export function CaptionStyleSubmenu({
               step={0.05}
               value={settings.fontSizeScale}
               onChange={(e) => onUpdate({ fontSizeScale: Number(e.target.value) })}
-              aria-label="Altyazı boyutu"
+              aria-label={t("captions.sizeAria")}
             />
           </div>
         </DefaultMenuSection>
 
-        <DefaultMenuSection label="Renk">
+        <DefaultMenuSection label={t("captions.color")}>
           <DefaultMenuRadioGroup
             value={settings.textColor}
-            options={COLOR_OPTIONS}
+            options={colorOptions}
             onChange={(v: string) => onUpdate({ textColor: v })}
           />
         </DefaultMenuSection>
 
-        <DefaultMenuSection label="Kenarlık">
+        <DefaultMenuSection label={t("captions.outline")}>
           <DefaultMenuRadioGroup
             value={settings.outline}
-            options={OUTLINE_OPTIONS}
+            options={outlineOptions}
             onChange={(v: string) => onUpdate({ outline: v as CaptionOutline })}
           />
         </DefaultMenuSection>
 
-        <DefaultMenuSection label="Arka Plan">
+        <DefaultMenuSection label={t("captions.background")}>
           <DefaultMenuRadioGroup
             value={settings.background}
-            options={BACKGROUND_OPTIONS}
+            options={backgroundOptions}
             onChange={(v: string) => onUpdate({ background: v as CaptionBackground })}
           />
         </DefaultMenuSection>
 
         <DefaultMenuSection>
           <label className="anizium-player-settings-row cursor-pointer">
-            <span>Gölge</span>
+            <span>{t("captions.shadow")}</span>
             <input
               type="checkbox"
               checked={settings.shadow}
               onChange={(e) => onUpdate({ shadow: e.target.checked })}
-              aria-label="Gölge"
+              aria-label={t("captions.shadow")}
             />
           </label>
         </DefaultMenuSection>
@@ -123,7 +130,7 @@ export function CaptionStyleSubmenu({
             onClick={onReset}
             className="w-full rounded-md px-3 py-2 text-xs font-medium bg-white/10 hover:bg-white/20 text-white transition"
           >
-            Varsayılana Sıfırla
+            {t("captions.reset")}
           </button>
         </DefaultMenuSection>
       </Menu.Items>

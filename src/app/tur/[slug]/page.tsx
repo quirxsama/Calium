@@ -8,6 +8,8 @@ import { AnimeGrid } from "@/components/anime/anime-grid";
 import { Pagination } from "@/components/ui/pagination";
 import { GENRES } from "@/lib/anizium/constants";
 import { absoluteUrl, buildBreadcrumbJsonLd, SITE_NAME } from "@/lib/seo";
+import { T } from "@/components/i18n/t";
+import { genreKey } from "@/i18n";
 
 export const revalidate = 1800;
 
@@ -117,22 +119,24 @@ export default async function TurPage({
       />
       <header className="mb-6">
         <h1 className="text-3xl md:text-4xl font-black tracking-tight">
-          {genre.name}
+          <T k={genreKey(genre.slug)} />
         </h1>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--muted-foreground)] md:text-base">
-          {intro}
+          <T k="discover.genreIntroLead" vars={{ genre: genreKey(genre.slug), site: SITE_NAME }} varKeys={["genre"]} />
         </p>
         <div className="mt-4 flex flex-wrap gap-3 text-sm text-[var(--muted-foreground)]">
-          <Link href="/kesfet" className="underline underline-offset-4">Keşfet sayfasına dön</Link>
-          <Link href="/top" className="underline underline-offset-4">Popüler anime listesine git</Link>
-          {page > 1 && <span>{page}. sayfadasın</span>}
+          <Link href="/kesfet" className="underline underline-offset-4"><T k="discover.genreBack" /></Link>
+          <Link href="/top" className="underline underline-offset-4"><T k="discover.genreTop" /></Link>
+          {page > 1 && <T as="span" k="discover.genrePageIndicator" vars={{ page }} />}
         </div>
       </header>
 
       <section className="mb-8 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5">
-        <h2 className="text-xl font-bold tracking-tight md:text-2xl">{genre.name} türünde ne bulacaksın?</h2>
+        <h2 className="text-xl font-bold tracking-tight md:text-2xl">
+          <T k="discover.genreIntroTitle" vars={{ genre: genreKey(genre.slug) }} varKeys={["genre"]} />
+        </h2>
         <p className="mt-3 text-sm leading-7 text-[var(--muted-foreground)] md:text-base">
-          Bu sayfa, {genre.name.toLocaleLowerCase("tr-TR")} temasına ilgi duyan izleyiciler için hazırlanmış bir keşif alanıdır. Öne çıkan yapımları tek yerde inceleyebilir, seni benzer türlerdeki anime detay sayfalarına götüren iç linklerle yeni seriler keşfedebilirsin.
+          <T k="discover.genreIntroBody" vars={{ genre: genreKey(genre.slug) }} varKeys={["genre"]} />
         </p>
       </section>
 

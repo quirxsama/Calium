@@ -57,7 +57,8 @@ export function PersonalRecommendationsRail() {
 
   return (
     <AnimeRail
-      title={`${seed.name} izlediysen bunları da beğenebilirsin`}
+      titleKey="home.similarTo"
+      titleVars={{ name: seed.name }}
       items={items}
       href={`/anime/${encodeURIComponent(seed.id)}`}
     />

@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/context";
 import { LogIn, Loader2, Eye, EyeOff } from "lucide-react";
+import { useT } from "@/i18n";
 
 export default function LoginPage() {
+  const t = useT();
   const router = useRouter();
   const { login } = useAuth();
   const [email, setEmail] = useState("");
@@ -24,7 +26,7 @@ export default function LoginPage() {
     if (result.success) {
       router.push("/");
     } else {
-      setError(result.error || "Giriş başarısız.");
+      setError(result.error || t("auth.loginFailed"));
     }
   }
 
@@ -50,7 +52,7 @@ export default function LoginPage() {
       });
       if (!startRes.ok) {
         const err = await startRes.json().catch(() => ({}));
-        throw new Error(err.error || "Giriş başlatılamadı");
+        throw new Error(err.error || t("auth.loginStartFailed"));
       }
       const { authorizationUrl, transactionId } = await startRes.json();
       const popup = window.open(authorizationUrl, "_blank", "width=600,height=750");
@@ -74,12 +76,12 @@ export default function LoginPage() {
           }
         } else if (exRes.status >= 400 && exRes.status !== 404) {
           const err = await exRes.json().catch(() => ({}));
-          throw new Error(err.error || "Yetkilendirme başarısız");
+          throw new Error(err.error || t("auth.loginUnauthorized"));
         }
       }
-      if (!loggedIn) throw new Error("Giriş zaman aşımına uğradı");
+      if (!loggedIn) throw new Error(t("auth.loginTimeout"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Giriş yapılamadı");
+      setError(err instanceof Error ? err.message : t("auth.loginGenericError"));
       setLoading(false);
     }
   }
@@ -92,9 +94,9 @@ export default function LoginPage() {
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/20">
               <LogIn className="h-7 w-7 text-[var(--primary)]" />
             </div>
-            <h1 className="text-2xl font-bold text-[var(--foreground)]">Giriş Yap</h1>
+            <h1 className="text-2xl font-bold text-[var(--foreground)]">{t("auth.loginTitle")}</h1>
             <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-              Hesabınıza giriş yaparak devam edin
+              {t("auth.loginSubtitle")}
             </p>
           </div>
 
@@ -107,7 +109,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">
-                Email
+                {t("auth.email")}
               </label>
               <input
                 id="email"
@@ -117,13 +119,13 @@ export default function LoginPage() {
                 required
                 autoComplete="email"
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/30"
-                placeholder="ornek@email.com"
+                placeholder={t("auth.emailPlaceholder")}
               />
             </div>
 
             <div>
               <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">
-                Şifre
+                {t("auth.password")}
               </label>
               <div className="relative">
                 <input
@@ -140,7 +142,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setShowPw((v) => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-                  aria-label={showPw ? "Şifreyi gizle" : "Şifreyi göster"}
+                  aria-label={showPw ? t("auth.hidePassword") : t("auth.showPassword")}
                 >
                   {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -153,13 +155,13 @@ export default function LoginPage() {
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] py-3 text-sm font-semibold text-[var(--primary-foreground)] transition hover:opacity-90 disabled:opacity-50"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
-              Giriş Yap
+              {t("auth.loginAction")}
             </button>
           </form>
 
           <div className="my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-[var(--border)]" />
-            <span className="text-xs text-[var(--muted-foreground)]">VEYA</span>
+            <span className="text-xs text-[var(--muted-foreground)]">{t("auth.or")}</span>
             <div className="h-px flex-1 bg-[var(--border)]" />
           </div>
 
@@ -170,7 +172,7 @@ export default function LoginPage() {
               onClick={() => handleOAuth("anilist")}
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#02A9FF]/40 bg-[#02A9FF]/10 py-2.5 text-sm font-semibold text-[#02A9FF] transition hover:bg-[#02A9FF]/20 disabled:opacity-50"
             >
-              AniList ile Giriş Yap
+              {t("auth.loginWithAniList")}
             </button>
             <button
               type="button"
@@ -178,14 +180,14 @@ export default function LoginPage() {
               onClick={() => handleOAuth("mal")}
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#2E51A2]/40 bg-[#2E51A2]/10 py-2.5 text-sm font-semibold text-[#688ee4] transition hover:bg-[#2E51A2]/20 disabled:opacity-50"
             >
-              MyAnimeList ile Giriş Yap
+              {t("auth.loginWithMal")}
             </button>
           </div>
 
           <p className="mt-6 text-center text-sm text-[var(--muted-foreground)]">
-            Hesabınız yok mu?{" "}
+            {t("auth.noAccount")}{" "}
             <Link href="/kayit" className="font-medium text-[var(--primary)] hover:underline">
-              Kayıt olun
+              {t("auth.goRegister")}
             </Link>
           </p>
         </div>

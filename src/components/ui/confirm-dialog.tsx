@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useT } from "@/i18n";
 
 type ConfirmOptions = {
   title: string;
@@ -30,12 +31,13 @@ export function useConfirm() {
 }
 
 export function ConfirmDialogProvider({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const [state, setState] = useState<ConfirmState>({
     open: false,
     title: "",
     description: "",
-    confirmText: "Onayla",
-    cancelText: "Vazgeç",
+    confirmText: "",
+    cancelText: "",
     variant: "default",
     resolve: null,
   });
@@ -53,13 +55,13 @@ export function ConfirmDialogProvider({ children }: { children: React.ReactNode 
         open: true,
         title: options.title,
         description: options.description,
-        confirmText: options.confirmText ?? "Onayla",
-        cancelText: options.cancelText ?? "Vazgeç",
+        confirmText: options.confirmText ?? t("common.confirm"),
+        cancelText: options.cancelText ?? t("confirmDialog.cancel"),
         variant: options.variant ?? "default",
         resolve,
       });
     });
-  }, []);
+  }, [t]);
 
   const value = useMemo(() => ({ confirm }), [confirm]);
 
@@ -83,7 +85,7 @@ export function ConfirmDialogProvider({ children }: { children: React.ReactNode 
                 type="button"
                 onClick={() => closeWith(false)}
                 className="rounded-full p-1.5 text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
-                aria-label="Kapat"
+                aria-label={t("common.close")}
               >
                 <X className="h-4 w-4" />
               </button>

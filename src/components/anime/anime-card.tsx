@@ -1,7 +1,9 @@
+"use client";
 import Link from "next/link";
 import { AniziumImage } from "./anizium-image";
 import { Play, Star } from "lucide-react";
-import { cn, formatAnimeType } from "@/lib/utils";
+import { useFormatType, useT } from "@/i18n";
+import { cn } from "@/lib/utils";
 
 type Props = {
   id: string;
@@ -14,6 +16,8 @@ type Props = {
 };
 
 export function AnimeCard({ id, name, poster, imdb, badge, className, type }: Props) {
+  const t = useT();
+  const formatType = useFormatType();
   const href = `/anime/${encodeURIComponent(id)}`;
   const rating = typeof imdb === "number" ? imdb : imdb ? Number(imdb) : null;
 
@@ -38,7 +42,7 @@ export function AnimeCard({ id, name, poster, imdb, badge, className, type }: Pr
           />
         ) : (
           <div className="flex h-full items-center justify-center text-xs text-[var(--muted-foreground)]">
-            Poster yok
+            {t("common.noPoster")}
           </div>
         )}
         {badge && (
@@ -55,7 +59,7 @@ export function AnimeCard({ id, name, poster, imdb, badge, className, type }: Pr
         <div className="absolute inset-0 flex items-end justify-center bg-gradient-to-t from-black/90 via-black/30 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100">
           <div className="mb-4 inline-flex translate-y-2 items-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--primary-foreground)] shadow-lg shadow-[var(--primary)]/30 transition-transform duration-300 group-hover:translate-y-0">
             <Play className="h-3 w-3 fill-current" />
-            İzle
+            {t("common.watch")}
           </div>
         </div>
         <div className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/5" />
@@ -63,7 +67,7 @@ export function AnimeCard({ id, name, poster, imdb, badge, className, type }: Pr
       <div className="p-2.5">
         <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-tight transition-colors group-hover:text-[var(--primary)]">{name}</h3>
         <p className="mt-1 min-h-[1rem] text-[11px] uppercase tracking-wide text-[var(--muted-foreground)] line-clamp-1">
-          {formatAnimeType(type) || "\u00a0"}
+          {formatType(type) || "\u00a0"}
         </p>
       </div>
     </Link>

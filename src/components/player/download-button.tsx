@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownToLine, Check, Loader2, X } from "lucide-react";
@@ -25,11 +26,13 @@ type QualityVariant = {
   quality?: number;
   type?: string;
   label: string;
+  fallbackIndex?: number;
 };
 
 type AudioTrack = {
   id: string;
   label: string;
+  fallbackIndex?: number;
   variants: QualityVariant[];
 };
 
@@ -42,6 +45,7 @@ export function DownloadButton({
   animeId, animeName, poster, episodeId, episodeName, episodeNumber, seasonNumber,
   groups, subtitles, className,
 }: Props) {
+  const t = useT();
   const { queue, enqueue, cancel: cancelQueue } = useDownloadQueue();
   const [open, setOpen] = useState(false);
   const [alreadyDownloaded, setAlreadyDownloaded] = useState(false);
@@ -58,16 +62,18 @@ export function DownloadButton({
             quality: typeof s.quality === "number" ? s.quality : Number(s.quality) || undefined,
             type: s.type ?? g.type ?? undefined,
             label: s.quality != null ? `${s.quality}p` : `Kaynak ${i + 1}`,
+            fallbackIndex: s.quality == null ? i + 1 : undefined,
           }))
           .sort((a, b) => (b.quality ?? 0) - (a.quality ?? 0));
 
         let label = (g.name ?? g.group ?? g.platform ?? "").trim();
+        const fallbackIndex = label ? undefined : i + 1;
         if (!label) label = `Ses ${i + 1}`;
         const seen = labelCounts.get(label) ?? 0;
         labelCounts.set(label, seen + 1);
         if (seen > 0) label = `${label} ${seen + 1}`;
 
-        return { id: `${i}`, label, variants };
+        return { id: `${i}`, label, fallbackIndex, variants };
       })
       .filter((t) => t.variants.length > 0);
   }, [groups]);
@@ -162,7 +168,7 @@ export function DownloadButton({
         ) : (
           <ArrowDownToLine className="h-3.5 w-3.5" />
         )}
-        {hasQueueItem ? "İniyor" : "İndir"}
+        {hasQueueItem ? t("watch.downloading") : t("watch.download")}
       </button>
 
       {open && (
@@ -170,12 +176,13 @@ export function DownloadButton({
           <div className="w-[min(92vw,420px)] max-h-[85vh] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold">Bölümü İndir</h3>
+                <h3 className="text-sm font-semibold">{t("watch.downloadEpisode")}</h3>
                 <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">{episodeName}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
+                aria-label={t("common.close")}
                 className="rounded-full p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
               >
                 <X className="h-4 w-4" />
@@ -183,18 +190,18 @@ export function DownloadButton({
             </div>
 
             {!canDownload ? (
-              <p className="mt-3 text-xs text-red-500">Bu bölüm için indirilebilir kaynak bulunamadı. HLS akışlar indirilemez.</p>
+              <p className="mt-3 text-xs text-red-500">{t("watch.noDownloadSource")}</p>
             ) : (
               <>
                 {audioTracks.length > 1 && (
                   <div className="mt-3">
-                    <p className="text-[11px] font-medium text-[var(--muted-foreground)] uppercase tracking-wide">Ses / Dublaj</p>
+                    <p className="text-[11px] font-medium text-[var(--muted-foreground)] uppercase tracking-wide">{t("watch.audioDub")}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {audioTracks.map((track, i) => (
                         <button key={track.id} type="button" onClick={() => setSelectedAudioIdx(i)}
                           className={cn("rounded-full border px-2.5 py-1 text-[11px] transition",
                             i === selectedAudioIdx ? "border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--primary)]" : "border-[var(--border)] hover:bg-[var(--muted)]")}
-                        >{track.label}</button>
+                        >{track.fallbackIndex ? t("watch.audioTrack", { index: track.fallbackIndex }) : track.label}</button>
                       ))}
                     </div>
                   </div>
@@ -202,13 +209,13 @@ export function DownloadButton({
 
                 {qualityOptions.length > 1 && (
                   <div className="mt-3">
-                    <p className="text-[11px] font-medium text-[var(--muted-foreground)] uppercase tracking-wide">Kalite</p>
+                    <p className="text-[11px] font-medium text-[var(--muted-foreground)] uppercase tracking-wide">{t("watch.quality")}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {qualityOptions.map((q, i) => (
                         <button key={i} type="button" onClick={() => setSelectedQualityIdx(i)}
                           className={cn("rounded-full border px-2.5 py-1 text-[11px] transition",
                             i === selectedQualityIdx ? "border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--primary)]" : "border-[var(--border)] hover:bg-[var(--muted)]")}
-                        >{q.label}</button>
+                        >{q.fallbackIndex ? t("watch.source", { index: q.fallbackIndex }) : q.label}</button>
                       ))}
                     </div>
                   </div>
@@ -216,7 +223,7 @@ export function DownloadButton({
 
                 {subtitleOptions.length > 0 && (
                   <div className="mt-3">
-                    <p className="text-[11px] font-medium text-[var(--muted-foreground)] uppercase tracking-wide">Altyazı</p>
+                    <p className="text-[11px] font-medium text-[var(--muted-foreground)] uppercase tracking-wide">{t("watch.subtitles")}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {subtitleOptions.map((sub, i) => (
                         <button key={i} type="button" onClick={() => setSelectedSubs((prev) => { const n = new Set(prev); if (n.has(i)) n.delete(i); else n.add(i); return n; })}
@@ -231,18 +238,18 @@ export function DownloadButton({
                 <div className="mt-4 flex items-center justify-between">
                   {hasQueueItem ? (
                     <button type="button" onClick={() => cancelQueue(queueItem!.id)}
-                      className="rounded-full border border-red-500/40 px-3 py-1.5 text-[11px] text-red-500">İptal</button>
+                      className="rounded-full border border-red-500/40 px-3 py-1.5 text-[11px] text-red-500">{t("common.cancel")}</button>
                   ) : checkingDownloaded ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--muted-foreground)]" />
                   ) : alreadyDownloaded ? (
                     <button type="button" onClick={handleDelete}
-                      className="rounded-full border border-red-500/40 px-3 py-1.5 text-[11px] text-red-500">Sil</button>
+                      className="rounded-full border border-red-500/40 px-3 py-1.5 text-[11px] text-red-500">{t("common.delete")}</button>
                   ) : (
                     <div />
                   )}
                   <button type="button" disabled={!canDownload} onClick={handleEnqueue}
                     className="rounded-full bg-[var(--primary)] px-4 py-1.5 text-xs font-medium text-[var(--primary-foreground)] disabled:opacity-50">
-                    Kuyruğa Ekle
+                    {t("watch.addToQueue")}
                   </button>
                 </div>
               </>

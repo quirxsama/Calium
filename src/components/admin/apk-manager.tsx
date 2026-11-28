@@ -12,6 +12,7 @@ import {
   Link as LinkIcon,
 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
+import { useLocale } from "@/i18n";
 
 type Release = {
   id: string;
@@ -28,16 +29,16 @@ type Release = {
 const CHUNK_SIZE = 800 * 1024; // 800 KB (Nginx 1MB varsayılan sınırını ve proxy limitlerini aşmaz)
 
 function formatBytes(bytes: number) {
-  if (!bytes || bytes <= 0) return "Harici Bağlantı";
+  if (!bytes || bytes <= 0) return "";
   const k = 1024;
   const sizes = ["B", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 }
 
-function formatDate(isoString: string) {
+function formatDate(isoString: string, locale: string) {
   try {
-    return new Date(isoString).toLocaleDateString("tr-TR", {
+    return new Date(isoString).toLocaleDateString(locale, {
       day: "numeric",
       month: "long",
       year: "numeric",
@@ -50,6 +51,8 @@ function formatDate(isoString: string) {
 }
 
 export function ApkManager() {
+  const { t, locale } = useLocale();
+  const formatLocale = locale === "tr" ? "tr-TR" : "en-US";
   const [releases, setReleases] = useState<Release[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -105,13 +108,13 @@ export function ApkManager() {
     e.preventDefault();
 
     if (!version.trim()) {
-      toast("Lütfen sürüm numarasını girin.", "error");
+      toast(t("admin.apk.versionRequired"), "error");
       return;
     }
 
     if (uploadMode === "url") {
       if (!externalUrl.trim() || (!externalUrl.startsWith("http://") && !externalUrl.startsWith("https://"))) {
-        toast("Lütfen geçerli bir harici indirme bağlantısı girin.", "error");
+        toast(t("admin.apk.urlRequired"), "error");
         return;
       }
 
@@ -137,16 +140,16 @@ export function ApkManager() {
         }
 
         if (!res.ok || !data?.success) {
-          throw new Error(data?.error || `Hata (HTTP ${res.status})`);
+          throw new Error(data?.error || t("admin.apk.httpError", { status: res.status }));
         }
 
-        toast("Harici APK sürümü başarıyla kaydedildi!", "success");
+        toast(t("admin.apk.externalSaved"), "success");
         setExternalUrl("");
         setVersion("");
         setNotes("");
         await fetchReleases();
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : "Kayıt sırasında hata oluştu.";
+        const message = err instanceof Error ? err.message : t("admin.apk.saveFailed");
         toast(message, "error");
       } finally {
         setUploading(false);
@@ -156,12 +159,12 @@ export function ApkManager() {
 
     // Dosya yükleme modu (Parçalı Yükleme)
     if (!selectedFile) {
-      toast("Lütfen bir .apk dosyası seçin.", "error");
+      toast(t("admin.apk.fileRequired"), "error");
       return;
     }
 
     if (!selectedFile.name.toLowerCase().endsWith(".apk")) {
-      toast("Yalnızca .apk uzantılı dosyalar yüklenebilir.", "error");
+      toast(t("admin.apk.apkOnly"), "error");
       return;
     }
 
@@ -179,8 +182,8 @@ export function ApkManager() {
 
         setUploadStatusText(
           totalChunks > 1
-            ? `Parça ${chunkIndex + 1}/${totalChunks} yükleniyor...`
-            : "Dosya yükleniyor..."
+            ? t("admin.apk.chunkUploading", { index: chunkIndex + 1, total: totalChunks })
+            : t("admin.apk.fileUploading")
         );
         setUploadProgress(Math.round((chunkIndex / totalChunks) * 100));
 
@@ -211,20 +214,20 @@ export function ApkManager() {
         if (!res.ok) {
           if (res.status === 413) {
             throw new Error(
-              "Dosya parçası boyutu sunucu veya Cloudflare limitini aşıyor (HTTP 413)."
+              t("admin.apk.chunkTooLarge")
             );
           }
-          throw new Error(data?.error || `Yükleme hatası (HTTP ${res.status})`);
+          throw new Error(data?.error || t("admin.apk.uploadHttpError", { status: res.status }));
         }
 
         if (!data?.success) {
-          throw new Error(data?.error || "Yükleme başarısız oldu.");
+          throw new Error(data?.error || t("admin.apk.uploadFailed"));
         }
       }
 
       setUploadProgress(100);
-      setUploadStatusText("Tamamlandı!");
-      toast("Yeni mobil APK sürümü başarıyla yüklendi!", "success");
+      setUploadStatusText(t("admin.apk.done"));
+      toast(t("admin.apk.uploaded"), "success");
 
       // Formu sıfırla
       setSelectedFile(null);
@@ -234,7 +237,7 @@ export function ApkManager() {
 
       await fetchReleases();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Yükleme sırasında hata oluştu.";
+      const message = err instanceof Error ? err.message : t("admin.apk.uploadError");
       toast(message, "error");
     } finally {
       setUploading(false);
@@ -244,7 +247,7 @@ export function ApkManager() {
   }
 
   async function handleDelete(id: string, ver: string) {
-    if (!confirm(`${ver} sürümünü silmek istediğinize emin misiniz?`)) {
+    if (!confirm(t("admin.apk.deleteConfirm", { version: ver }))) {
       return;
     }
 
@@ -265,13 +268,13 @@ export function ApkManager() {
       }
 
       if (!res.ok || !data?.success) {
-        throw new Error(data?.error || "Silme başarısız.");
+        throw new Error(data?.error || t("admin.apk.deleteFailed"));
       }
 
-      toast("Sürüm başarıyla silindi.", "success");
+      toast(t("admin.apk.deleted"), "success");
       setReleases((prev) => prev.filter((r) => r.id !== id));
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Hata oluştu.";
+      const message = err instanceof Error ? err.message : t("admin.apk.error");
       toast(message, "error");
     } finally {
       setDeletingId(null);
@@ -281,9 +284,9 @@ export function ApkManager() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold">Mobil APK Yönetimi</h1>
+        <h1 className="text-2xl font-bold">{t("admin.apk.title")}</h1>
         <p className="text-sm text-[var(--muted-foreground)] mt-1">
-          Android mobil uygulamasının en güncel APK dosyasını yükleyin ve sürümleri yönetin.
+          {t("admin.apk.subtitle")}
         </p>
       </div>
 
@@ -296,18 +299,18 @@ export function ApkManager() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-semibold">Güncel Yayındaki Sürüm</h2>
+                <h2 className="text-lg font-semibold">{t("admin.apk.currentRelease")}</h2>
                 {latest && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-500 border border-emerald-500/20">
                     <CheckCircle2 className="h-3 w-3" />
-                    Aktif
+                    {t("admin.apk.active")}
                   </span>
                 )}
               </div>
               <p className="text-sm text-[var(--muted-foreground)]">
                 {latest
-                  ? `Sürüm ${latest.version} (Kod: ${latest.versionCode})`
-                  : "Henüz APK sürümü yüklenmedi."}
+                  ? t("admin.apk.versionLine", { version: latest.version, code: latest.versionCode })
+                  : t("admin.apk.noRelease")}
               </p>
             </div>
           </div>
@@ -321,14 +324,14 @@ export function ApkManager() {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--muted)]/50 px-3.5 py-2 text-xs font-medium text-[var(--foreground)] transition hover:bg-[var(--muted)]"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                İndirme Sayfası
+                {t("admin.apk.downloadPage")}
               </a>
               <a
                 href="/api/apk/download"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3.5 py-2 text-xs font-medium text-[var(--primary-foreground)] shadow-sm transition hover:opacity-90"
               >
                 <Download className="h-3.5 w-3.5" />
-                APK İndir {latest.fileSize > 0 ? `(${formatBytes(latest.fileSize)})` : ""}
+                {t("admin.apk.download")} {latest.fileSize > 0 ? `(${formatBytes(latest.fileSize)})` : ""}
               </a>
             </div>
           )}
@@ -337,33 +340,33 @@ export function ApkManager() {
         {latest && (
           <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-[var(--border)] pt-5 text-sm">
             <div>
-              <span className="text-xs text-[var(--muted-foreground)] block">Dosya / Bağlantı</span>
+              <span className="text-xs text-[var(--muted-foreground)] block">{t("admin.apk.fileLink")}</span>
               <span className="font-mono text-xs text-[var(--foreground)] truncate block mt-0.5">
                 {latest.fileName}
               </span>
             </div>
             <div>
-              <span className="text-xs text-[var(--muted-foreground)] block">Boyut / Tür</span>
+              <span className="text-xs text-[var(--muted-foreground)] block">{t("admin.apk.sizeType")}</span>
               <span className="text-xs font-medium text-[var(--foreground)] block mt-0.5">
                 {formatBytes(latest.fileSize)}
               </span>
             </div>
             <div>
-              <span className="text-xs text-[var(--muted-foreground)] block">Toplam İndirme</span>
+              <span className="text-xs text-[var(--muted-foreground)] block">{t("admin.apk.totalDownloads")}</span>
               <span className="text-xs font-semibold text-[var(--primary)] block mt-0.5">
-                {latest.downloadCount} kez
+                {t("admin.apk.times", { count: latest.downloadCount.toLocaleString(formatLocale) })}
               </span>
             </div>
             <div>
-              <span className="text-xs text-[var(--muted-foreground)] block">Yüklenme Tarihi</span>
+              <span className="text-xs text-[var(--muted-foreground)] block">{t("admin.apk.uploadedAt")}</span>
               <span className="text-xs text-[var(--foreground)] block mt-0.5">
-                {formatDate(latest.createdAt)}
+                {formatDate(latest.createdAt, formatLocale)}
               </span>
             </div>
             {latest.notes && (
               <div className="col-span-2 sm:col-span-4 rounded-lg bg-[var(--muted)]/40 p-3 mt-1">
                 <span className="text-xs font-medium text-[var(--muted-foreground)] block mb-1">
-                  Sürüm Notları:
+                  {t("admin.apk.notesLabel")}
                 </span>
                 <p className="text-xs text-[var(--foreground)] whitespace-pre-line leading-relaxed">
                   {latest.notes}
@@ -379,7 +382,7 @@ export function ApkManager() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
           <h2 className="text-lg font-semibold flex items-center gap-2">
             <Upload className="h-5 w-5 text-[var(--primary)]" />
-            Yeni APK Sürümü Ekle
+            {t("admin.apk.newRelease")}
           </h2>
 
           <div className="flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] p-1">
@@ -392,7 +395,7 @@ export function ApkManager() {
                   : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
               }`}
             >
-              APK Dosyası Yükle
+              {t("admin.apk.tabFile")}
             </button>
             <button
               type="button"
@@ -403,7 +406,7 @@ export function ApkManager() {
                   : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
               }`}
             >
-              Harici İndirme Linki (URL)
+              {t("admin.apk.tabUrl")}
             </button>
           </div>
         </div>
@@ -412,11 +415,11 @@ export function ApkManager() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-medium text-[var(--foreground)] mb-1.5">
-                Sürüm Numarası *
+                {t("admin.apk.versionLabel")}
               </label>
               <input
                 type="text"
-                placeholder="Örn: 1.0.0 veya v1.0.0"
+                placeholder={t("admin.apk.versionPlaceholder")}
                 value={version}
                 onChange={(e) => setVersion(e.target.value)}
                 required
@@ -426,11 +429,11 @@ export function ApkManager() {
 
             <div>
               <label className="block text-xs font-medium text-[var(--foreground)] mb-1.5">
-                Sürüm Kodu (Version Code)
+                {t("admin.apk.versionCodeLabel")}
               </label>
               <input
                 type="number"
-                placeholder="Örn: 1, 2, 3..."
+                placeholder={t("admin.apk.versionCodePlaceholder")}
                 value={versionCode}
                 onChange={(e) => setVersionCode(e.target.value)}
                 min="1"
@@ -442,7 +445,7 @@ export function ApkManager() {
           {uploadMode === "file" ? (
             <div>
               <label className="block text-xs font-medium text-[var(--foreground)] mb-1.5">
-                APK Dosyası (.apk) *
+                {t("admin.apk.fileLabel")}
               </label>
               <div className="flex items-center gap-3">
                 <input
@@ -460,10 +463,10 @@ export function ApkManager() {
                 <div className="mt-2 space-y-1">
                   <p className="text-xs text-emerald-500 flex items-center gap-1">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    Seçilen dosya: {selectedFile.name} ({formatBytes(selectedFile.size)})
+                    {t("admin.apk.selectedFile", { name: selectedFile.name, size: formatBytes(selectedFile.size) })}
                   </p>
                   <p className="text-[11px] text-[var(--muted-foreground)]">
-                    Dosya otomatik olarak parçalar halinde yüklenir (Cloudflare ve sunucu limitlerine takılmaz).
+                    {t("admin.apk.chunkNote")}
                   </p>
                 </div>
               )}
@@ -471,7 +474,7 @@ export function ApkManager() {
           ) : (
             <div>
               <label className="block text-xs font-medium text-[var(--foreground)] mb-1.5">
-                Harici APK İndirme Bağlantısı (URL) *
+                {t("admin.apk.urlLabel")}
               </label>
               <div className="relative">
                 <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--muted-foreground)]" />
@@ -485,18 +488,18 @@ export function ApkManager() {
                 />
               </div>
               <p className="mt-1.5 text-[11px] text-[var(--muted-foreground)]">
-                GitHub Releases, S3 veya harici sunucunuzdaki doğrudan APK indirme linkini ekleyebilirsiniz.
+                {t("admin.apk.urlNote")}
               </p>
             </div>
           )}
 
           <div>
             <label className="block text-xs font-medium text-[var(--foreground)] mb-1.5">
-              Sürüm Notları / Değişiklikler (Opsiyonel)
+              {t("admin.apk.notesFieldLabel")}
             </label>
             <textarea
               rows={3}
-              placeholder="Bu sürümdeki yenilikler, hata düzeltmeleri..."
+              placeholder={t("admin.apk.notesPlaceholder")}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-sm outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20"
@@ -509,7 +512,7 @@ export function ApkManager() {
               <div className="flex items-center justify-between text-xs">
                 <span className="font-medium text-[var(--foreground)] flex items-center gap-1.5">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--primary)]" />
-                  {uploadStatusText || "Yükleniyor..."}
+                  {uploadStatusText || t("admin.apk.fileUploading")}
                 </span>
                 <span className="font-semibold text-[var(--primary)]">%{uploadProgress}</span>
               </div>
@@ -536,12 +539,12 @@ export function ApkManager() {
               {uploading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  İşleniyor...
+                  {t("admin.apk.processing")}
                 </>
               ) : (
                 <>
                   <Upload className="h-4 w-4" />
-                  {uploadMode === "file" ? "APK'yı Parçalı Yükle ve Yayınla" : "Harici Sürümü Kaydet"}
+                  {uploadMode === "file" ? t("admin.apk.submitFile") : t("admin.apk.submitUrl")}
                 </>
               )}
             </button>
@@ -551,7 +554,7 @@ export function ApkManager() {
 
       {/* Sürüm Geçmişi Tablosu */}
       <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6">
-        <h2 className="text-lg font-semibold mb-4">Tüm APK Sürümleri ({releases.length})</h2>
+        <h2 className="text-lg font-semibold mb-4">{t("admin.apk.allReleases", { count: releases.length })}</h2>
 
         {loading ? (
           <div className="flex justify-center py-10">
@@ -559,19 +562,19 @@ export function ApkManager() {
           </div>
         ) : releases.length === 0 ? (
           <div className="rounded-lg border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--muted-foreground)]">
-            Henüz yüklenmiş bir APK sürümü bulunmuyor.
+            {t("admin.apk.noReleases")}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--border)] text-left text-xs font-medium text-[var(--muted-foreground)]">
-                  <th className="pb-3 pr-4">Sürüm</th>
-                  <th className="pb-3 px-4">Dosya / Link</th>
-                  <th className="pb-3 px-4">Boyut</th>
-                  <th className="pb-3 px-4">İndirme</th>
-                  <th className="pb-3 px-4">Tarih</th>
-                  <th className="pb-3 pl-4 text-right">İşlemler</th>
+                  <th className="pb-3 pr-4">{t("admin.apk.colVersion")}</th>
+                  <th className="pb-3 px-4">{t("admin.apk.colFile")}</th>
+                  <th className="pb-3 px-4">{t("admin.apk.colSize")}</th>
+                  <th className="pb-3 px-4">{t("admin.apk.colDownloads")}</th>
+                  <th className="pb-3 px-4">{t("admin.apk.colDate")}</th>
+                  <th className="pb-3 pl-4 text-right">{t("admin.apk.colActions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -582,12 +585,12 @@ export function ApkManager() {
                         <span>{rel.version}</span>
                         {index === 0 && (
                           <span className="rounded bg-[var(--primary)]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--primary)]">
-                            GÜNCEL
+                            {t("admin.apk.current")}
                           </span>
                         )}
                       </div>
                       <span className="text-xs text-[var(--muted-foreground)]">
-                        Kod: {rel.versionCode}
+                        {t("admin.apk.codeLine", { code: rel.versionCode })}
                       </span>
                     </td>
                     <td className="py-3 px-4 font-mono text-xs text-[var(--muted-foreground)] truncate max-w-[200px]">
@@ -598,13 +601,13 @@ export function ApkManager() {
                       {rel.downloadCount}
                     </td>
                     <td className="py-3 px-4 text-xs text-[var(--muted-foreground)]">
-                      {formatDate(rel.createdAt)}
+                      {formatDate(rel.createdAt, formatLocale)}
                     </td>
                     <td className="py-3 pl-4 text-right space-x-2">
                       <a
                         href={`/api/apk/download?id=${rel.id}`}
                         className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--muted)] transition"
-                        title="İndir"
+                        title={t("admin.apk.downloadTitle")}
                       >
                         <Download className="h-4 w-4" />
                       </a>
@@ -612,7 +615,7 @@ export function ApkManager() {
                         onClick={() => handleDelete(rel.id, rel.version)}
                         disabled={deletingId === rel.id}
                         className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-[var(--border)] text-red-500 hover:bg-red-500/10 transition disabled:opacity-50"
-                        title="Sil"
+                        title={t("admin.apk.deleteTitle")}
                       >
                         {deletingId === rel.id ? (
                           <Loader2 className="h-4 w-4 animate-spin" />

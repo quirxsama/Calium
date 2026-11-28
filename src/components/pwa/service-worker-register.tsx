@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/i18n";
 
 export function ServiceWorkerRegister() {
+  const t = useT();
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
 
@@ -75,9 +77,9 @@ export function ServiceWorkerRegister() {
 
   return (
     <div className="fixed inset-x-4 bottom-20 z-[120] mx-auto max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)]/95 p-4 text-sm text-[var(--foreground)] shadow-2xl backdrop-blur-xl md:bottom-6">
-      <p className="font-semibold">Calium güncellemesi hazır</p>
+      <p className="font-semibold">{t("pwa.updateReady")}</p>
       <p className="mt-1 text-[var(--muted-foreground)]">
-        Yeni PWA sürümünü yüklemek için uygulamayı güvenli şekilde yenile.
+        {t("pwa.updateBody")}
       </p>
       <div className="mt-3 flex gap-2">
         <button
@@ -85,14 +87,14 @@ export function ServiceWorkerRegister() {
           className="rounded-full bg-[var(--primary)] px-4 py-2 font-semibold text-[var(--primary-foreground)] transition hover:opacity-90"
           onClick={() => waitingWorker.postMessage({ type: "SKIP_WAITING" })}
         >
-          Güncelle
+          {t("pwa.updateAction")}
         </button>
         <button
           type="button"
           className="rounded-full border border-[var(--border)] px-4 py-2 font-semibold transition hover:bg-[var(--muted)]"
           onClick={() => setUpdateReady(false)}
         >
-          Sonra
+          {t("pwa.updateLater")}
         </button>
       </div>
     </div>

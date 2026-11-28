@@ -2,18 +2,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Sparkles, Heart, BookOpen, User } from "lucide-react";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { href: "/", label: "Ana Sayfa", icon: Home },
-  { href: "/kesfet", label: "Keşfet", icon: Sparkles },
-  { href: "/kutuphanem", label: "Kütüphane", icon: BookOpen },
-  { href: "/favoriler", label: "Favoriler", icon: Heart },
-  { href: "/ayarlar", label: "Hesap", icon: User },
+  { href: "/", labelKey: "nav.home", icon: Home },
+  { href: "/kesfet", labelKey: "nav.discover", icon: Sparkles },
+  { href: "/kutuphanem", labelKey: "nav.libraryShort", icon: BookOpen },
+  { href: "/favoriler", labelKey: "nav.favorites", icon: Heart },
+  { href: "/ayarlar", labelKey: "nav.account", icon: User },
 ];
 
 export function MobileNav() {
   const pathname = usePathname();
+  const t = useT();
 
   // İzle sayfasında bottom nav'ı gizle (player fullscreen deneyimi için)
   if (pathname.startsWith("/izle")) return null;
@@ -21,7 +23,7 @@ export function MobileNav() {
   return (
     <nav
       className="fixed bottom-0 inset-x-0 z-50 md:hidden border-t border-[var(--border)] bg-[var(--background)] safe-bottom"
-      aria-label="Mobil navigasyon"
+      aria-label={t("nav.mobileNavLabel")}
     >
       <div className="flex items-center justify-around h-16">
         {TABS.map((tab) => {
@@ -51,7 +53,7 @@ export function MobileNav() {
                 )}
                 strokeWidth={active ? 2.5 : 2}
               />
-              <span>{tab.label}</span>
+              <span>{t(tab.labelKey)}</span>
             </Link>
           );
         })}

@@ -4,7 +4,9 @@ import Link from "next/link";
 import { AniziumImage } from "./anizium-image";
 import { Play, Info, ChevronLeft, ChevronRight, Star, Pause, Calendar } from "lucide-react";
 import type { AnimeData } from "@/lib/anizium/schemas";
-import { truncate, formatAnimeType } from "@/lib/utils";
+import { truncate } from "@/lib/utils";
+import { translateGenre, useFormatType, useT } from "@/i18n";
+import { GENRES } from "@/lib/anizium/constants";
 
 export type HeroItem = AnimeData & {
   banner?: string | null;
@@ -15,6 +17,8 @@ export type HeroItem = AnimeData & {
 const AUTO_MS = 7000;
 
 export function HeroCarousel({ items }: { items: HeroItem[] }) {
+  const t = useT();
+  const formatType = useFormatType();
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
@@ -104,7 +108,7 @@ export function HeroCarousel({ items }: { items: HeroItem[] }) {
         <div key={item.ID} className="max-w-2xl hero-fade-in">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--primary)]/40 bg-[var(--primary)]/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--primary)] backdrop-blur-sm">
             <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--primary)]" />
-            Öne Çıkan · #{idx + 1}
+            {t("home.featured")} · #{idx + 1}
           </div>
 
           {item.logo ? (
@@ -140,19 +144,22 @@ export function HeroCarousel({ items }: { items: HeroItem[] }) {
             )}
             {item.type && (
               <span className="rounded-md border border-[var(--border)] bg-[var(--card)]/60 backdrop-blur px-2 py-0.5 text-[11px] uppercase tracking-wider text-[var(--muted-foreground)]">
-                {formatAnimeType(item.type)}
+                {formatType(item.type)}
               </span>
             )}
             {item.genre && item.genre.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
-                {item.genre.slice(0, 4).map((g) => (
-                  <span
-                    key={g.ID}
-                    className="rounded-full border border-[var(--border)] bg-[var(--card)]/70 backdrop-blur px-2.5 py-0.5 text-[11px] text-[var(--muted-foreground)]"
-                  >
-                    {g.name}
-                  </span>
-                ))}
+                {item.genre.slice(0, 4).map((g) => {
+                  const known = GENRES.find((entry) => entry.id === String(g.ID));
+                  return (
+                    <span
+                      key={g.ID}
+                      className="rounded-full border border-[var(--border)] bg-[var(--card)]/70 backdrop-blur px-2.5 py-0.5 text-[11px] text-[var(--muted-foreground)]"
+                    >
+                      {known ? translateGenre(t, known) : g.name}
+                    </span>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -170,14 +177,14 @@ export function HeroCarousel({ items }: { items: HeroItem[] }) {
             >
               <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover/btn:translate-x-full" />
               <Play className="h-4 w-4 fill-current" />
-              Şimdi İzle
+              {t("home.watchNow")}
             </Link>
             <Link
               href={`/anime/${encodeURIComponent(item.ID)}`}
               className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)]/60 px-6 py-3 text-sm font-semibold backdrop-blur-md transition-all duration-300 hover:border-[var(--foreground)]/40 hover:bg-[var(--card)]/80 min-h-[44px]"
             >
               <Info className="h-4 w-4" />
-              Detaylar
+              {t("home.details")}
             </Link>
           </div>
         </div>
@@ -192,21 +199,21 @@ export function HeroCarousel({ items }: { items: HeroItem[] }) {
                 <button
                   onClick={() => setIdx((i) => (i - 1 + total) % total)}
                   className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)]/60 backdrop-blur transition hover:scale-105 hover:bg-[var(--card)]"
-                  aria-label="Önceki"
+                  aria-label={t("common.previous")}
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => setIdx((i) => (i + 1) % total)}
                   className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)]/60 backdrop-blur transition hover:scale-105 hover:bg-[var(--card)]"
-                  aria-label="Sonraki"
+                  aria-label={t("common.next")}
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => setPaused((p) => !p)}
                   className="ml-1 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)]/60 backdrop-blur transition hover:bg-[var(--card)]"
-                  aria-label={paused ? "Oynat" : "Duraklat"}
+                  aria-label={paused ? t("home.play") : t("home.pause")}
                 >
                   {paused ? <Play className="h-4 w-4 fill-current" /> : <Pause className="h-4 w-4" />}
                 </button>
@@ -220,7 +227,7 @@ export function HeroCarousel({ items }: { items: HeroItem[] }) {
                     <button
                       key={a.ID}
                       onClick={() => setIdx(i)}
-                      aria-label={`Slayt ${i + 1}: ${a.name}`}
+                      aria-label={t("home.slideWithName", { index: i + 1, name: a.name })}
                       className={`relative h-14 overflow-hidden rounded-lg border transition-all duration-300 ${
                         active
                           ? "w-24 border-[var(--primary)] shadow-lg shadow-[var(--primary)]/30"
@@ -258,7 +265,7 @@ export function HeroCarousel({ items }: { items: HeroItem[] }) {
             <button
               key={i}
               onClick={() => setIdx(i)}
-              aria-label={`Slayt ${i + 1}`}
+              aria-label={t("home.slide", { index: i + 1 })}
               className={`h-1.5 rounded-full transition-all ${
                 i === idx ? "w-8 bg-[var(--primary)]" : "w-4 bg-[var(--muted-foreground)]/40"
               }`}

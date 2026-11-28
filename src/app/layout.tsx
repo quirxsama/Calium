@@ -143,6 +143,12 @@ export default function RootLayout({
       <link rel="preconnect" href="https://x.anizium.co" crossOrigin="anonymous" />
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <body className="min-h-full flex flex-col bg-[var(--background)] text-[var(--foreground)]">
+        {/* Dil tercihini ilk boyamadan önce <html lang> üzerine uygular. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var m=document.cookie.match(/(?:^|; )calium_locale=([^;]*)/);var l=m&&decodeURIComponent(m[1]);if(l!=="tr"&&l!=="en"){l="tr";}var d=document.documentElement;d.lang=l;d.setAttribute("data-locale",l);}catch(e){}})();`,
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}

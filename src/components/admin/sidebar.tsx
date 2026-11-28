@@ -3,23 +3,25 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LayoutDashboard, Users, Shield, Settings, BarChart3, Smartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 
 const NAV = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { href: "/admin/kullanicilar", label: "Kullanıcılar", icon: Users },
-  { href: "/admin/moderasyon", label: "Moderasyon", icon: Shield },
-  { href: "/admin/istatistikler", label: "İstatistikler", icon: BarChart3 },
-  { href: "/admin/apk", label: "Mobil APK", icon: Smartphone },
-  { href: "/admin/ayarlar", label: "Site Ayarları", icon: Settings },
+  { href: "/admin", labelKey: "admin.nav.dashboard", icon: LayoutDashboard, exact: true },
+  { href: "/admin/kullanicilar", labelKey: "admin.nav.users", icon: Users },
+  { href: "/admin/moderasyon", labelKey: "admin.nav.moderation", icon: Shield },
+  { href: "/admin/istatistikler", labelKey: "admin.nav.stats", icon: BarChart3 },
+  { href: "/admin/apk", labelKey: "admin.nav.apk", icon: Smartphone },
+  { href: "/admin/ayarlar", labelKey: "admin.nav.settings", icon: Settings },
 ];
 
 export function AdminSidebar() {
   const pathname = usePathname();
+  const t = useT();
 
   return (
     <aside className="flex flex-col gap-1">
       <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-        Admin Paneli
+        {t("admin.nav.panelLabel")}
       </h2>
       {NAV.map((n) => {
         const Icon = n.icon;
@@ -38,7 +40,7 @@ export function AdminSidebar() {
             )}
           >
             <Icon className="h-4 w-4" />
-            {n.label}
+            {t(n.labelKey)}
           </Link>
         );
       })}

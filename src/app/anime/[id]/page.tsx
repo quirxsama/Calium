@@ -3,16 +3,21 @@ import Link from "next/link";
 import { AniziumImage } from "@/components/anime/anizium-image";
 import { notFound } from "next/navigation";
 import { getAnimeDetails, getCalendar, getSimilarAnimes, getTMDBCredits } from "@/lib/anizium/endpoints";
-import { SeasonTabs } from "@/components/anime/season-tabs";
+import { T } from "@/components/i18n/t";
+import {
+  PublicAnimeType,
+  PublicAnimeBroadcast,
+  PublicAnimeRecommendations,
+  PublicAnimeComments,
+  PublicAnimeSeasons,
+} from "@/components/i18n/public-anime";
 import { FavoriteButton } from "@/components/anime/favorite-button";
 import { AddToListButton } from "@/components/anime/add-to-list-button";
 import { LibraryStatusButton } from "@/components/anime/library-status-button";
 import { BackButton } from "@/components/anime/back-button";
 import { AnimePosterFlip } from "@/components/anime/anime-poster-flip";
 import { CastSection } from "@/components/anime/cast-section";
-import { CommentThread } from "@/components/comments/comment-thread";
 import { RatingWidget } from "@/components/comments/rating-widget";
-import { RecommendedAnime } from "@/components/anime/recommended-anime";
 import { WatchCta } from "@/components/anime/watch-cta";
 import { Star, Calendar } from "lucide-react";
 import { GENRES } from "@/lib/anizium/constants";
@@ -20,9 +25,7 @@ import { formatAnimeType } from "@/lib/utils";
 import type { Metadata } from "next";
 import { absoluteUrl, buildBreadcrumbJsonLd, SITE_NAME } from "@/lib/seo";
 import {
-  formatCalendarDate,
-  formatRelativeCalendarDate,
-  getCalendarEpisodeLabel,
+  getCalendarDayDiff,
   getUpcomingCalendarItem,
   toUpcomingEpisodePlaceholder,
 } from "@/lib/anizium/calendar";
@@ -290,7 +293,7 @@ export default async function AnimeDetailPage({
                   {details.release_year}
                 </span>
               )}
-              {details.type && <span className="uppercase tracking-wide">{formatAnimeType(details.type)}</span>}
+              {details.type && <span className="uppercase tracking-wide"><PublicAnimeType type={details.type} /></span>}
             </div>
 
             {details.genre && details.genre.length > 0 && (
@@ -319,17 +322,21 @@ export default async function AnimeDetailPage({
             {upcomingCalendarItem && (
               <div className="mt-5 max-w-3xl rounded-2xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--primary)]">
-                  Yayın bilgisi
+                  <T k="anime.broadcastKicker" />
                 </p>
                 <p className="mt-2 text-sm leading-6 text-[var(--foreground)] md:text-base">
-                  Devam eden animenin {getCalendarEpisodeLabel(upcomingCalendarItem.item)} bölümü {" "}
-                  <span className="font-bold">{formatCalendarDate(upcomingCalendarItem.date)}</span> tarihinde ({formatRelativeCalendarDate(upcomingCalendarItem.date)}) yayınlanacak.
+                  <PublicAnimeBroadcast
+                    date={upcomingCalendarItem.date.toISOString()}
+                    dayDiff={getCalendarDayDiff(upcomingCalendarItem.date)}
+                    season={upcomingCalendarItem.item.season}
+                    episode={upcomingCalendarItem.item.episode}
+                  />
                 </p>
                 <Link
                   href="/yayin-takvimi"
                   className="mt-3 inline-flex text-xs font-semibold text-[var(--primary)] hover:underline"
                 >
-                  Tüm yayın takvimini gör
+                  <T k="anime.allCalendar" />
                 </Link>
               </div>
             )}
@@ -358,7 +365,7 @@ export default async function AnimeDetailPage({
 
         {details.studios && details.studios.length > 0 && (
           <div className="mt-6 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-[var(--muted-foreground)]">Stüdyolar:</span>
+            <span className="text-xs text-[var(--muted-foreground)]"><T k="anime.studios" /></span>
             {details.studios.map((s) => (
               <span
                 key={s.ID}
@@ -374,7 +381,7 @@ export default async function AnimeDetailPage({
 
         {details.avatar && details.avatar.length > 0 && (
           <section className="mt-10">
-            <h2 className="mb-4 text-lg font-bold tracking-tight md:text-2xl">Karakterler</h2>
+            <h2 className="mb-4 text-lg font-bold tracking-tight md:text-2xl"><T k="anime.characters" /></h2>
             <div className="no-scrollbar flex gap-3 overflow-x-auto pb-3 -mx-1 px-1">
               {details.avatar.map((char) => (
                 <div
@@ -398,18 +405,22 @@ export default async function AnimeDetailPage({
         {/* Seasons */}
         {(details.seasons ?? []).length > 0 && (
           <section className="mt-10">
-            <h2 className="text-2xl font-bold mb-4">Bölümler</h2>
-            <SeasonTabs
+            <h2 className="text-2xl font-bold mb-4"><T k="watch.episodes" /></h2>
+            <PublicAnimeSeasons
               animeId={details.ID}
               seasons={details.seasons ?? []}
               upcomingEpisode={toUpcomingEpisodePlaceholder(upcomingCalendarItem, details.seasons ?? [])}
+              release={upcomingCalendarItem ? {
+                date: upcomingCalendarItem.date.toISOString(),
+                dayDiff: getCalendarDayDiff(upcomingCalendarItem.date),
+              } : null}
             />
 
             {genreLinks.length > 0 && (
               <section className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5">
-                <h2 className="text-xl font-bold tracking-tight md:text-2xl">Benzer tatta ne izlenebilir?</h2>
+                <h2 className="text-xl font-bold tracking-tight md:text-2xl"><T k="anime.similarHeading" /></h2>
                 <p className="mt-3 text-sm leading-7 text-[var(--muted-foreground)] md:text-base">
-                  Eğer {details.name} hoşuna gittiyse aşağıdaki tür sayfalarından benzer yapımları keşfedebilirsin.
+                  <T k="anime.similarBody" vars={{ name: details.name }} />
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   {genreLinks.map((genre) => (
@@ -418,16 +429,15 @@ export default async function AnimeDetailPage({
                       href={getGenreHref(genre.name)}
                       className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-medium transition hover:border-[var(--primary)] hover:text-[var(--primary)]"
                     >
-                      {genre.name} animeleri
+                      <T k="anime.genreAnimes" vars={{ genre: genre.name }} />
                     </Link>
                   ))}
                 </div>
               </section>
             )}
 
-            <RecommendedAnime
+            <PublicAnimeRecommendations
               items={similar?.page?.data ?? []}
-              title="Bu animeyi izlediysen bunları da beğenebilirsin"
             />
           </section>
         )}
@@ -436,9 +446,9 @@ export default async function AnimeDetailPage({
           <>
             {genreLinks.length > 0 && (
               <section className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5">
-                <h2 className="text-xl font-bold tracking-tight md:text-2xl">Benzer tatta ne izlenebilir?</h2>
+                <h2 className="text-xl font-bold tracking-tight md:text-2xl"><T k="anime.similarHeading" /></h2>
                 <p className="mt-3 text-sm leading-7 text-[var(--muted-foreground)] md:text-base">
-                  Eğer {details.name} hoşuna gittiyse aşağıdaki tür sayfalarından benzer yapımları keşfedebilirsin.
+                  <T k="anime.similarBody" vars={{ name: details.name }} />
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   {genreLinks.map((genre) => (
@@ -447,22 +457,21 @@ export default async function AnimeDetailPage({
                       href={getGenreHref(genre.name)}
                       className="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-medium transition hover:border-[var(--primary)] hover:text-[var(--primary)]"
                     >
-                      {genre.name} animeleri
+                      <T k="anime.genreAnimes" vars={{ genre: genre.name }} />
                     </Link>
                   ))}
                 </div>
               </section>
             )}
 
-            <RecommendedAnime
+            <PublicAnimeRecommendations
               items={similar?.page?.data ?? []}
-              title="Bu animeyi izlediysen bunları da beğenebilirsin"
             />
           </>
         )}
 
         <section className="mt-10 border-t border-[var(--border)] pt-8">
-          <CommentThread animeId={details.ID} heading="Seri yorumları" />
+          <PublicAnimeComments animeId={details.ID} />
         </section>
       </div>
     </div>

@@ -1,11 +1,15 @@
+"use client";
 import { AnimeCard, AnimeCardSkeleton } from "./anime-card";
 import type { AnimeData } from "@/lib/anizium/schemas";
+import { useT } from "@/i18n";
 
 export function AnimeGrid({ items }: { items: AnimeData[] }) {
+  const t = useT();
+
   if (items.length === 0) {
     return (
       <div className="py-20 text-center text-[var(--muted-foreground)]">
-        Sonuç bulunamadı.
+        {t("common.empty")}
       </div>
     );
   }

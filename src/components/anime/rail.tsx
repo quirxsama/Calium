@@ -3,16 +3,22 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { AnimeCard } from "./anime-card";
 import type { AnimeData } from "@/lib/anizium/schemas";
+import { useT } from "@/i18n";
+
+type TVars = Record<string, string | number>;
 
 type Props = {
-  title: string;
+  titleKey: string;
+  titleVars?: TVars;
   items: AnimeData[];
   href?: string;
 };
 
-export function AnimeRail({ title, items, href }: Props) {
+export function AnimeRail({ titleKey, titleVars, items, href }: Props) {
+  const t = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const title = t(titleKey, titleVars);
   if (!items || items.length === 0) return null;
 
   function scroll(dir: 1 | -1) {
@@ -42,20 +48,22 @@ export function AnimeRail({ title, items, href }: Props) {
                 onClick={() => setOpen(true)}
                 className="group/link inline-flex items-center gap-1 text-xs font-medium text-[var(--muted-foreground)] transition hover:text-[var(--foreground)]"
               >
-                Tümünü Gör
+                {t("common.seeAll")}
                 <span className="transition-transform duration-300 group-hover/link:translate-x-0.5">→</span>
               </button>
             )}
             <div className="hidden md:flex items-center gap-1.5">
               <button
-                aria-label="Sola kaydır"
+                type="button"
+                aria-label={t("common.scrollLeft")}
                 onClick={() => scroll(-1)}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)]/60 backdrop-blur transition hover:scale-105 hover:border-[var(--primary)]/50 hover:text-[var(--primary)]"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
               <button
-                aria-label="Sağa kaydır"
+                type="button"
+                aria-label={t("common.scrollRight")}
                 onClick={() => scroll(1)}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)]/60 backdrop-blur transition hover:scale-105 hover:border-[var(--primary)]/50 hover:text-[var(--primary)]"
               >
@@ -101,6 +109,8 @@ function RailModal({
   items: AnimeData[];
   onClose: () => void;
 }) {
+  const t = useT();
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
@@ -128,7 +138,7 @@ function RailModal({
         <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-4 py-4 sm:px-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--primary)]">
-              Tümünü Gör
+              {t("common.seeAll")}
             </p>
             <h2 id="rail-modal-title" className="mt-1 text-xl font-black tracking-tight sm:text-2xl">
               {title}
@@ -138,7 +148,7 @@ function RailModal({
             type="button"
             onClick={onClose}
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] transition hover:border-[var(--primary)]/50 hover:text-[var(--primary)]"
-            aria-label="Modalı kapat"
+            aria-label={t("common.closeDialog")}
           >
             <X className="h-5 w-5" />
           </button>

@@ -4,6 +4,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { AnimeGrid, AnimeGridSkeleton } from "@/components/anime/anime-grid";
 import type { AnimeData } from "@/lib/anizium/schemas";
+import { useT } from "@/i18n";
 
 export default function AramaPageWrapper() {
   return (
@@ -14,13 +15,14 @@ export default function AramaPageWrapper() {
 }
 
 function AramaPage() {
+  const t = useT();
   const sp = useSearchParams();
   const router = useRouter();
   const initial = sp.get("q") ?? "";
   const [q, setQ] = useState(initial);
   const [items, setItems] = useState<AnimeData[] | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string } | { key: string } | null>(null);
 
   useEffect(() => {
     const query = q.trim();
@@ -33,7 +35,7 @@ function AramaPage() {
       setError(null);
     });
     const ctrl = new AbortController();
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         const res = await fetch(
           `/api/anizium/search?q=${encodeURIComponent(query)}`,
@@ -41,14 +43,14 @@ function AramaPage() {
         );
         const json = await res.json();
         if (!res.ok || !json.success) {
-          setError(json.error ?? "Arama başarısız.");
+          setError(json.error ? { message: json.error } : { key: "discover.searchFailed" });
           setItems([]);
         } else {
           setItems(json.page?.data ?? []);
         }
       } catch (e: unknown) {
         if ((e as { name?: string })?.name !== "AbortError") {
-          setError("Arama sırasında bir hata oluştu.");
+          setError({ key: "discover.searchError" });
           setItems([]);
         }
       } finally {
@@ -57,7 +59,7 @@ function AramaPage() {
     }, 400);
     return () => {
       ctrl.abort();
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [q]);
 
@@ -71,7 +73,7 @@ function AramaPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
       <header className="mb-6">
-        <h1 className="text-3xl md:text-4xl font-black tracking-tight">Arama</h1>
+        <h1 className="text-3xl md:text-4xl font-black tracking-tight">{t("discover.searchTitle")}</h1>
       </header>
       <form onSubmit={onSubmit} className="mb-8">
         <div className="relative max-w-xl">
@@ -80,7 +82,7 @@ function AramaPage() {
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Anime adı yazın…"
+            placeholder={t("discover.searchPlaceholder")}
             className="w-full h-12 rounded-full border border-[var(--border)] bg-[var(--card)] pl-11 pr-5 text-base outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/30"
           />
         </div>
@@ -89,13 +91,13 @@ function AramaPage() {
       {loading && <AnimeGridSkeleton count={12} />}
       {!loading && error && (
         <div className="py-20 text-center text-[var(--muted-foreground)]">
-          {error}
+          {"key" in error ? t(error.key) : error.message}
         </div>
       )}
       {!loading && !error && items && <AnimeGrid items={items} />}
       {!loading && items === null && !q && (
         <p className="text-[var(--muted-foreground)]">
-          Aramak için bir şey yazın.
+          {t("discover.searchEmpty")}
         </p>
       )}
     </div>

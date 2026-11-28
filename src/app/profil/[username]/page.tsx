@@ -11,6 +11,7 @@ import { PresenceDot, activityText } from "@/components/social/presence-dot";
 import { AniziumImage } from "@/components/anime/anizium-image";
 import { formatDuration } from "@/lib/utils";
 import { type ProfileCommentItem } from "@/lib/comments/types";
+import { useLocale, type TFunction } from "@/i18n";
 
 const COMMENTS_PAGE_SIZE = 10;
 
@@ -56,20 +57,21 @@ interface ListData {
   _count: { items: number; likes: number };
 }
 
-function formatRelativeDate(iso: string, now: number): string {
+function formatRelativeDate(iso: string, now: number, t: TFunction, locale: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime()) || now <= 0) return "";
   const diff = now - date.getTime();
-  if (diff < 60_000) return "az önce";
+  if (diff < 60_000) return t("profile.justNow");
   const minutes = Math.floor(diff / 60_000);
-  if (minutes < 60) return `${minutes} dk önce`;
+  if (minutes < 60) return t("profile.minutesAgo", { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} sa önce`;
-  if (hours < 48) return "dün";
-  return date.toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  if (hours < 24) return t("profile.hoursAgo", { count: hours });
+  if (hours < 48) return t("profile.yesterday");
+  return date.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 export default function ProfilePage() {
+  const { t, locale } = useLocale();
   const { username } = useParams<{ username: string }>();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [lists, setLists] = useState<ListData[]>([]);
@@ -89,7 +91,7 @@ export default function ProfilePage() {
   const presence = usePresenceSubscribe(profile ? [profile.id] : []);
   const p = presence.get(profile?.id ?? "");
   const status = p?.status ?? "offline";
-  const activity = activityText(p?.activity ?? null);
+  const activity = activityText(p?.activity ?? null, t);
 
   const loadComments = useCallback(
     async (cursor?: string | null) => {
@@ -191,7 +193,7 @@ export default function ProfilePage() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-2 text-[var(--muted-foreground)]">
         <User className="h-12 w-12" />
-        <p className="text-lg">Kullanıcı bulunamadı</p>
+        <p className="text-lg">{t("profile.notFound")}</p>
       </div>
     );
   }
@@ -225,7 +227,7 @@ export default function ProfilePage() {
               <h1 className="text-2xl font-bold text-[var(--foreground)] flex items-center gap-2 justify-center sm:justify-start">
                 {profile.displayName || profile.username}
                 {profile.isPrivate && (
-                  <Lock className="h-4 w-4 text-[var(--muted-foreground)]" aria-label="Gizli hesap" />
+                  <Lock className="h-4 w-4 text-[var(--muted-foreground)]" aria-label={t("profile.privateAccount")} />
                 )}
               </h1>
               <p className="text-sm text-[var(--muted-foreground)]">@{profile.username}</p>
@@ -242,7 +244,7 @@ export default function ProfilePage() {
                   className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm font-medium text-[var(--foreground)] transition hover:bg-[var(--muted)]"
                 >
                   <Settings2 className="h-4 w-4" />
-                  Profili düzenle
+                  {t("profile.edit")}
                 </Link>
               ) : (
                 <FollowButton
@@ -266,18 +268,18 @@ export default function ProfilePage() {
                 className="text-[var(--foreground)] hover:text-[var(--primary)]"
               >
                 <span className="font-semibold">{profile._count.followers}</span>
-                <span className="ml-1 text-[var(--muted-foreground)]">takipçi</span>
+                <span className="ml-1 text-[var(--muted-foreground)]">{t("profile.followers")}</span>
               </Link>
               <Link
                 href="/arkadaslar"
                 className="text-[var(--foreground)] hover:text-[var(--primary)]"
               >
                 <span className="font-semibold">{profile._count.following}</span>
-                <span className="ml-1 text-[var(--muted-foreground)]">takip</span>
+                <span className="ml-1 text-[var(--muted-foreground)]">{t("profile.following")}</span>
               </Link>
               <span className="flex items-center gap-1 text-[var(--muted-foreground)]">
                 <Users className="h-3.5 w-3.5" />
-                {profile._count.friends} arkadaş
+                {t("profile.friendsCount", { count: profile._count.friends })}
               </span>
             </div>
           )}
@@ -286,18 +288,18 @@ export default function ProfilePage() {
             {profile.createdAt && (
               <span className="flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5" />
-                {new Date(profile.createdAt).toLocaleDateString("tr-TR", { year: "numeric", month: "long" })}
+                {new Date(profile.createdAt).toLocaleDateString(locale, { year: "numeric", month: "long" })}
               </span>
             )}
             {profile._count && (
               <>
                 <span className="flex items-center gap-1">
                   <Heart className="h-3.5 w-3.5" />
-                  {profile._count.favorites} favori
+                  {t("profile.favoritesCount", { count: profile._count.favorites })}
                 </span>
                 <span className="flex items-center gap-1">
                   <List className="h-3.5 w-3.5" />
-                  {profile._count.lists} liste
+                  {t("profile.listsCount", { count: profile._count.lists })}
                 </span>
               </>
             )}
@@ -307,22 +309,22 @@ export default function ProfilePage() {
           <div className="mt-4 grid gap-3 md:grid-cols-3">
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
-                <Radio className="h-3.5 w-3.5" /> Durum
+                <Radio className="h-3.5 w-3.5" /> {t("profile.status")}
               </div>
               <div className="mt-3 flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]">
                 <PresenceDot status={status} withRing={false} className="h-2.5 w-2.5" />
-                {status === "online" ? "Şu an aktif" : status === "away" ? "Kısa süreli uzak" : status === "dnd" ? "Rahatsız edilmek istemiyor" : "Şu an çevrimdışı"}
+                {t(status === "online" ? "profile.online" : status === "away" ? "profile.away" : status === "dnd" ? "profile.dnd" : "profile.offline")}
               </div>
-              <p className="mt-1 text-xs text-[var(--muted-foreground)]">Canlı durum profilde daha görünür hale getirildi.</p>
+              <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t("profile.statusHint")}</p>
             </div>
             <div className="rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
-                <Activity className="h-3.5 w-3.5" /> Etkinlik
+                <Activity className="h-3.5 w-3.5" /> {t("profile.activity")}
               </div>
               <p className="mt-3 text-sm font-semibold text-[var(--foreground)] line-clamp-2">
-                {activity ?? "Henüz paylaşılmış canlı etkinlik yok"}
+                {activity ?? t("profile.noActivity")}
               </p>
-              <p className="mt-1 text-xs text-[var(--muted-foreground)]">İzleme veya oda etkinliği burada öne çıkar.</p>
+              <p className="mt-1 text-xs text-[var(--muted-foreground)]">{t("profile.activityHint")}</p>
             </div>
           </div>
         </div>
@@ -332,7 +334,7 @@ export default function ProfilePage() {
       {restricted || (!profile.profilePublic && !isOwner) ? (
         <div className="flex flex-col items-center gap-2 py-16 text-[var(--muted-foreground)]">
           <Lock className="h-10 w-10" />
-          <p>{profile.isPrivate ? "Gizli hesap — içeriği görmek için takip et." : "Bu profil gizli."}</p>
+          <p>{profile.isPrivate ? t("profile.followToView") : t("profile.hidden")}</p>
         </div>
       ) : (
         <>
@@ -342,18 +344,18 @@ export default function ProfilePage() {
                 <div>
                   <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--foreground)]">
                     <Clock className="h-4 w-4 text-[var(--primary)]" />
-                    Son izlenenler
+                    {t("profile.recentHistory")}
                   </h2>
                   <p className="mt-1 text-xs text-[var(--muted-foreground)]">
                     {isOwner && profile.historyPublic === false
-                      ? "Bu alan şu anda sadece size görünür; görünürlük ayarını açarsanız diğerleri son 5 izleme kaydınızı görebilir."
-                      : "Profilde yalnızca en son izlenen 5 kayıt gösterilir."}
+                      ? t("profile.privateHistoryHint")
+                      : t("profile.historyHint")}
                   </p>
                 </div>
                 {isOwner && profile.historyPublic === false && (
                   <span className="inline-flex w-fit items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium text-[var(--muted-foreground)]">
                     <Lock className="h-3.5 w-3.5" />
-                    Başkalarına kapalı
+                    {t("profile.privateSection")}
                   </span>
                 )}
               </div>
@@ -385,15 +387,15 @@ export default function ProfilePage() {
                           {item.animeName}
                         </h3>
                         <p className="mt-1 line-clamp-2 text-xs text-[var(--muted-foreground)]">
-                          {item.seasonNumber ? `S${item.seasonNumber} · ` : ""}
-                          {item.episodeNumber ? `B${item.episodeNumber} · ` : ""}
+                          {item.seasonNumber ? `${t("profile.seasonShort", { number: item.seasonNumber })} · ` : ""}
+                          {item.episodeNumber ? `${t("profile.episodeShort", { number: item.episodeNumber })} · ` : ""}
                           {item.episodeName}
                         </p>
                         <p className="mt-2 text-xs font-medium text-[var(--foreground)]">
-                          {formatDuration(item.progress)} / {formatDuration(item.duration)} · %{pct}
+                          {formatDuration(item.progress)} / {formatDuration(item.duration)} · {t("history.percent", { pct })}
                         </p>
                         <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
-                          {new Date(item.updatedAt).toLocaleDateString("tr-TR", { day: "numeric", month: "long" })}
+                          {new Date(item.updatedAt).toLocaleDateString(locale, { day: "numeric", month: "long" })}
                         </p>
                       </div>
                     </Link>
@@ -409,12 +411,12 @@ export default function ProfilePage() {
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--foreground)]">
                   <MessageSquare className="h-4 w-4 text-[var(--primary)]" />
-                  Yorumlar
+                  {t("profile.comments")}
                 </h2>
                 <p className="mt-1 text-xs text-[var(--muted-foreground)]">
                   {isOwner
-                    ? "Profilinizde paylaştığınız seri ve bölüm yorumları."
-                    : "Bu kullanıcının paylaştığı seri ve bölüm yorumları."}
+                    ? t("profile.ownCommentsHint")
+                    : t("profile.commentsHint")}
                 </p>
               </div>
               {isOwner && profile.commentsPublic === false && (
@@ -430,10 +432,10 @@ export default function ProfilePage() {
                 <div>
                   <p className="flex items-center gap-1.5 text-sm font-medium text-[var(--foreground)]">
                     <Lock className="h-4 w-4 text-[var(--muted-foreground)]" />
-                    Yorumların şu anda gizli
+                    {t("profile.privateComments")}
                   </p>
                   <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                    Profilinde kimse göremiyor; Ayarlar &gt; Profil bölümünden açabilirsin.
+                    {t("profile.privateCommentsHint")}
                   </p>
                 </div>
                 <Link
@@ -441,7 +443,7 @@ export default function ProfilePage() {
                   className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] transition hover:bg-[var(--muted)]"
                 >
                   <Settings2 className="h-3.5 w-3.5" />
-                  Ayarlara git
+                  {t("profile.settings")}
                 </Link>
               </div>
             )}
@@ -461,23 +463,23 @@ export default function ProfilePage() {
               </div>
             ) : commentsError && comments.length === 0 ? (
               <div className="flex flex-col items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-8 text-center">
-                <p className="text-sm text-[var(--muted-foreground)]">Yorumlar yüklenemedi.</p>
+                <p className="text-sm text-[var(--muted-foreground)]">{t("profile.commentsError")}</p>
                 <button
                   type="button"
                   onClick={() => void loadComments()}
                   className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] transition hover:bg-[var(--muted)]"
                 >
-                  Tekrar dene
+                  {t("profile.retry")}
                 </button>
               </div>
             ) : !commentsVisible ? (
               <div className="flex flex-col items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-8 text-center text-[var(--muted-foreground)]">
                 <Lock className="h-6 w-6" />
-                <p className="text-sm">Bu kullanıcı yorumlarını gizlemiş.</p>
+                <p className="text-sm">{t("profile.commentsHidden")}</p>
               </div>
             ) : comments.length === 0 ? (
               <p className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-8 text-center text-sm text-[var(--muted-foreground)]">
-                Henüz yorum yapılmamış.
+                {t("profile.commentsEmpty")}
               </p>
             ) : (
               <>
@@ -490,10 +492,10 @@ export default function ProfilePage() {
                       <div className="mb-2 flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--muted-foreground)]">
                           <MessageSquare className="h-3 w-3" />
-                          {comment.episodeId ? "Bölüm yorumu" : "Seri yorumu"}
+                          {comment.episodeId ? t("profile.episodeComment") : t("profile.seriesComment")}
                         </span>
                         <time dateTime={comment.createdAt} className="text-[11px] text-[var(--muted-foreground)]">
-                          {formatRelativeDate(comment.createdAt, commentsNow)}
+                          {formatRelativeDate(comment.createdAt, commentsNow, t, locale)}
                         </time>
                       </div>
                       <p className="whitespace-pre-wrap break-words text-sm text-[var(--foreground)]">
@@ -504,7 +506,7 @@ export default function ProfilePage() {
                           href={`/anime/${encodeURIComponent(comment.animeId)}`}
                           className="inline-flex items-center gap-1 text-xs font-medium text-[var(--primary)] transition hover:underline"
                         >
-                          Animeyi gör
+                          {t("profile.viewAnime")}
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                       </div>
@@ -513,13 +515,13 @@ export default function ProfilePage() {
                 </div>
                 {commentsError && (
                   <div className="mt-3 flex flex-col items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-4 text-center">
-                    <p className="text-xs text-[var(--muted-foreground)]">Daha fazla yorum yüklenemedi.</p>
+                    <p className="text-xs text-[var(--muted-foreground)]">{t("profile.moreCommentsError")}</p>
                     <button
                       type="button"
                       onClick={() => void loadComments(commentsNextCursor)}
                       className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] transition hover:bg-[var(--muted)]"
                     >
-                      Tekrar dene
+                      {t("profile.retry")}
                     </button>
                   </div>
                 )}
@@ -536,7 +538,7 @@ export default function ProfilePage() {
                       ) : (
                         <MessageSquare className="h-4 w-4" />
                       )}
-                      Daha fazla yorum
+                      {t("profile.moreComments")}
                     </button>
                   </div>
                 )}
@@ -547,7 +549,7 @@ export default function ProfilePage() {
           {/* Lists */}
           {lists.length > 0 && (
             <div>
-              <h2 className="mb-4 text-lg font-semibold text-[var(--foreground)]">Listeler</h2>
+              <h2 className="mb-4 text-lg font-semibold text-[var(--foreground)]">{t("profile.lists")}</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {lists.map((list) => (
                   <Link
@@ -569,8 +571,8 @@ export default function ProfilePage() {
                       {!list.isPublic && <Lock className="h-4 w-4 shrink-0 text-[var(--muted-foreground)]" />}
                     </div>
                     <div className="mt-3 flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
-                      <span>{list._count.items} anime</span>
-                      <span>{list._count.likes} beğeni</span>
+                      <span>{t("lists.animeCount", { count: list._count.items })}</span>
+                      <span>{t("lists.likesCount", { count: list._count.likes })}</span>
                     </div>
                   </Link>
                 ))}
@@ -580,7 +582,7 @@ export default function ProfilePage() {
 
           {lists.length === 0 && (
             <p className="py-8 text-center text-sm text-[var(--muted-foreground)]">
-              Henüz liste oluşturulmamış.
+              {t("profile.listsEmpty")}
             </p>
           )}
         </>

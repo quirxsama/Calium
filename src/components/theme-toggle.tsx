@@ -3,10 +3,12 @@ import { useTheme } from "next-themes";
 import { Moon, Sun, Smartphone } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 
 const CYCLE = ["light", "dark", "oled"] as const;
 
 export function ThemeToggle({ className }: { className?: string } = {}) {
+  const t = useT();
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -32,7 +34,7 @@ export function ThemeToggle({ className }: { className?: string } = {}) {
   return (
     <button
       type="button"
-      aria-label="Tema değiştir"
+      aria-label={t("themeToggle.toggle")}
       onClick={cycle}
       suppressHydrationWarning
       className={cn(

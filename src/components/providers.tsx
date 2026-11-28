@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { ConfirmDialogProvider } from "@/components/ui/confirm-dialog";
 import { SyncProvider } from "@/components/providers/sync-provider";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { LocaleProvider } from "@/i18n/context";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -15,13 +16,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
       enableSystem
       disableTransitionOnChange
     >
-      <AuthProvider>
-        <ServiceWorkerRegister />
-        <SyncProvider />
-        <ToastProvider>
-          <ConfirmDialogProvider>{children}</ConfirmDialogProvider>
-        </ToastProvider>
-      </AuthProvider>
+      <LocaleProvider>
+        <AuthProvider>
+          <ServiceWorkerRegister />
+          <SyncProvider />
+          <ToastProvider>
+            <ConfirmDialogProvider>{children}</ConfirmDialogProvider>
+          </ToastProvider>
+        </AuthProvider>
+      </LocaleProvider>
     </ThemeProvider>
   );
 }

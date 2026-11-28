@@ -147,7 +147,7 @@ export default async function Home() {
         <ContinueWatching />
 
         <AnimeRail
-          title="Son Eklenen Bölümler"
+          titleKey="home.latestEpisodes"
           items={latestAnime}
           href="/kesfet"
         />
@@ -155,27 +155,27 @@ export default async function Home() {
         <PersonalRecommendationsRail />
 
         <AnimeRail
-          title="Top 100"
+          titleKey="home.top100"
           items={top.page.data}
           href="/top"
         />
         <AnimeRail
-          title="Türkçe Dublaj"
+          titleKey="home.turkishDub"
           items={dub.page.data}
           href="/dublaj"
         />
         <AnimeRail
-          title="Aksiyon"
+          titleKey="home.action"
           items={action.page.data}
           href={`/tur/${GENRES.find((g) => g.id === "62263")?.slug}`}
         />
         <AnimeRail
-          title="Romantizm"
+          titleKey="home.romance"
           items={romance.page.data}
           href={`/tur/${GENRES.find((g) => g.id === "59624")?.slug}`}
         />
         <AnimeRail
-          title="Isekai"
+          titleKey="home.isekai"
           items={isekai.page.data}
           href={`/tur/${GENRES.find((g) => g.id === "23813")?.slug}`}
         />

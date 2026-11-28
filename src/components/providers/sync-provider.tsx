@@ -26,6 +26,11 @@ const FAVORITES_EVENT = "animes:favorites-changed";
 const HISTORY_EVENT = "animes:history-changed";
 const SYNC_DEBOUNCE_MS = 1200;
 
+/**
+ * Modül düzeyinde yardımcı: React hook kullanamaz. Sunucu zaten Türkçe hata
+ * metni döndürüyor; yedek metin yalnızca geliştirici loglarında görünür
+ * (çağrı yerleri `.catch(() => undefined)` ile yutuyor).
+ */
 async function fetchJson(input: RequestInfo | URL, init?: RequestInit) {
   const res = await fetch(input, init);
   const data = await res.json();

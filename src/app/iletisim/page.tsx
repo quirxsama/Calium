@@ -1,4 +1,5 @@
 import { Mail, Shield, Scale, Heart } from "lucide-react";
+import { T } from "@/components/i18n/t";
 
 export const metadata = {
   title: "İletişim — Calium",
@@ -8,17 +9,14 @@ export const metadata = {
 export default function ContactPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <h1 className="mb-8 text-3xl font-bold text-[var(--foreground)]">İletişim</h1>
+      <h1 className="mb-8 text-3xl font-bold text-[var(--foreground)]"><T k="contactPage.title" /></h1>
 
       <div className="space-y-8">
         <Section
           icon={<Mail className="h-6 w-6 text-[var(--primary)]" />}
-          title="İletişim Bilgileri"
+          title={<T k="contactPage.contactTitle" />}
         >
-          <p>
-            Herhangi bir soru, öneri veya sorun bildirimi için aşağıdaki email
-            adresi üzerinden bizimle iletişime geçebilirsiniz.
-          </p>
+          <p><T k="contactPage.contactBody" /></p>
           <p className="mt-2 font-medium text-[var(--foreground)]">
             info@calium.fun
           </p>
@@ -26,49 +24,28 @@ export default function ContactPage() {
 
         <Section
           icon={<Shield className="h-6 w-6 text-[var(--primary)]" />}
-          title="Telif Hakları (DMCA)"
+          title={<T k="contactPage.copyrightTitle" />}
         >
-          <p>
-            Calium, herhangi bir içeriği barındırmaz veya depolamaz. Tüm
-            içerikler üçüncü taraf kaynaklardan temin edilmektedir. Telif hakkı
-            ihlali ile ilgili bildirimlerinizi aşağıdaki adrese
-            gönderebilirsiniz:
-          </p>
+          <p><T k="contactPage.copyrightBody" /></p>
           <p className="mt-2 font-medium text-[var(--foreground)]">
             dmca@calium.fun
           </p>
-          <p className="mt-2 text-sm">
-            Lütfen bildirminizde şu bilgileri yer verin: ihlal edilen içeriğin
-            URL&apos;si, telif hakkı sahibi bilgileri ve yetki belgesi.
-          </p>
+          <p className="mt-2 text-sm"><T k="contactPage.copyrightDetails" /></p>
         </Section>
 
         <Section
           icon={<Scale className="h-6 w-6 text-[var(--primary)]" />}
-          title="Yasal Uyarı"
+          title={<T k="contactPage.disclaimerTitle" />}
         >
-          <p>
-            Bu platform, içeriklerin telif haklarını sağlamaz ve bunlardan
-            sorumlu değildir. Tüm haklar ilgili lisans sahiplerine aittir.
-            Platform yalnızca üçüncü taraf API&apos;ler üzerinden içerik
-            sunmaktadır.
-          </p>
-          <p className="mt-2">
-            Kullanıcılar, platformu kullanarak bu şartları kabul etmiş sayılır.
-            Platform içerikler üzerinde herhangi bir kontrol veya sorumluluk
-            iddiasında bulunmamaktadır.
-          </p>
+          <p><T k="contactPage.disclaimerBody" /></p>
+          <p className="mt-2"><T k="contactPage.termsBody" /></p>
         </Section>
 
         <Section
           icon={<Heart className="h-6 w-6 text-[var(--primary)]" />}
-          title="Hakkımızda"
+          title={<T k="contactPage.aboutTitle" />}
         >
-          <p>
-            Calium, kar amacı gütmeyen bir kişisel projedir. Geliştiriciler
-            tarafından anime severler için ücretsiz olarak geliştirilmektedir.
-            Hiçbir ticari gelir elde edilmemektedir.
-          </p>
+          <p><T k="contactPage.aboutBody" /></p>
         </Section>
       </div>
     </div>
@@ -81,7 +58,7 @@ function Section({
   children,
 }: {
   icon: React.ReactNode;
-  title: string;
+  title: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (

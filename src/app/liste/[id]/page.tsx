@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth/context";
 import { AniziumImage } from "@/components/anime/anizium-image";
 import { Heart, Loader2, Lock, Trash2, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 
 interface ListItemData {
   id: string;
@@ -26,6 +27,7 @@ interface ListDetail {
 }
 
 export default function ListDetailPage() {
+  const t = useT();
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const router = useRouter();
@@ -36,7 +38,7 @@ export default function ListDetailPage() {
   const [error, setError] = useState("");
 
   async function handleDeleteList() {
-    if (!confirm(`"${list?.name}" listesi ve içindeki tüm anime kayıtları silinsin mi?`)) return;
+    if (!confirm(t("lists.confirmDeleteNamed", { name: list?.name ?? "" }))) return;
     try {
       const res = await fetch(`/api/lists/${id}`, { method: "DELETE" });
       if (res.ok) {
@@ -54,7 +56,7 @@ export default function ListDetailPage() {
         setIsOwner(data.isOwner);
         setLiked(data.liked);
       } else {
-        setError(data.error ?? "Liste bulunamadı.");
+        setError(data.error ?? "");
       }
       setLoading(false);
     }
@@ -103,7 +105,7 @@ export default function ListDetailPage() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-2 text-[var(--muted-foreground)]">
         <Lock className="h-12 w-12" />
-        <p>{error || "Liste bulunamadı."}</p>
+        <p>{error || t("lists.notFound")}</p>
       </div>
     );
   }
@@ -115,7 +117,7 @@ export default function ListDetailPage() {
         className="mb-4 inline-flex items-center gap-1.5 text-sm text-[var(--muted-foreground)] transition hover:text-[var(--foreground)]"
       >
         <ArrowLeft className="h-4 w-4" />
-        Geri
+        {t("common.back")}
       </Link>
 
       {/* Header */}
@@ -141,15 +143,16 @@ export default function ListDetailPage() {
             <button
               onClick={handleDeleteList}
               className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm text-red-400 transition hover:bg-red-500/20"
-              title="Listeyi Sil"
+              title={t("lists.delete")}
             >
               <Trash2 className="h-4 w-4" />
-              <span>Listeyi Sil</span>
+              <span>{t("lists.delete")}</span>
             </button>
           )}
           {user && !isOwner && (
             <button
               onClick={toggleLike}
+              aria-label={liked ? t("lists.unlike") : t("lists.like")}
               className={cn(
                 "flex items-center gap-1.5 rounded-xl border px-4 py-2 text-sm transition",
                 liked
@@ -172,7 +175,7 @@ export default function ListDetailPage() {
 
       {/* Items */}
       {list.items.length === 0 ? (
-        <p className="py-16 text-center text-sm text-[var(--muted-foreground)]">Bu liste henüz boş.</p>
+        <p className="py-16 text-center text-sm text-[var(--muted-foreground)]">{t("lists.emptyDetail")}</p>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
           {list.items.map((item) => (
@@ -199,7 +202,7 @@ export default function ListDetailPage() {
                 <button
                   onClick={() => removeItem(item.animeId)}
                   className="absolute right-1.5 top-1.5 hidden rounded-lg bg-black/70 p-1.5 text-white transition hover:bg-red-600 group-hover:block"
-                  aria-label="Listeden çıkar"
+                  aria-label={t("lists.removeItem")}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

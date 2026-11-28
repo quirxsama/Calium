@@ -6,8 +6,10 @@ import { Play, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { useHistory } from "@/hooks/use-history";
 import { isEpisodeFinished, removeHistoryItem } from "@/lib/storage/history";
 import { formatDuration } from "@/lib/utils";
+import { useT } from "@/i18n";
 
 export function ContinueWatching() {
+  const t = useT();
   const history = useHistory().filter((h) => !isEpisodeFinished(h.progress, h.duration));
   const ref = useRef<HTMLDivElement>(null);
   if (!history.length) return null;
@@ -20,12 +22,12 @@ export function ContinueWatching() {
   return (
     <section className="mb-12">
       <div className="mb-4 flex items-end justify-between px-1">
-        <h2 className="section-title text-lg md:text-2xl font-bold tracking-tight">İzlemeye Devam Et</h2>
+        <h2 className="section-title text-lg md:text-2xl font-bold tracking-tight">{t("home.continueWatching")}</h2>
         <div className="hidden md:flex items-center gap-1">
-          <button onClick={() => scroll(-1)} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]" aria-label="Sol">
+          <button onClick={() => scroll(-1)} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]" aria-label={t("common.scrollLeft")}>
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <button onClick={() => scroll(1)} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]" aria-label="Sağ">
+          <button onClick={() => scroll(1)} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]" aria-label={t("common.scrollRight")}>
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
@@ -50,7 +52,7 @@ export function ContinueWatching() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                   <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-[var(--primary-foreground)]">
-                      <Play className="h-3 w-3 fill-current" /> Devam Et
+                      <Play className="h-3 w-3 fill-current" /> {t("home.continue")}
                     </span>
                   </div>
                   {pct > 0 && (
@@ -74,7 +76,7 @@ export function ContinueWatching() {
               <button
                 onClick={() => removeHistoryItem(h.animeId)}
                 className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
-                aria-label="Kaldır"
+                aria-label={t("common.remove")}
               >
                 <X className="h-3.5 w-3.5" />
               </button>

@@ -7,18 +7,20 @@ import { Search, Users } from "lucide-react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { AccountMenu } from "@/components/account/account-menu";
 import { NotificationBell } from "@/components/social/notification-bell";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/", label: "Ana Sayfa", min: "md" },
-  { href: "/kesfet", label: "Keşfet", min: "md" },
-  { href: "/kutuphanem", label: "Kütüphanem", min: "lg" },
-  { href: "/yayin-takvimi", label: "Takvim", min: "lg" },
-  { href: "/top", label: "Top 100", min: "xl" },
-  { href: "/dublaj", label: "Türkçe Dublaj", min: "xl" },
-  { href: "/arkadaslar", label: "Sosyal", min: "lg" },
-  { href: "/favoriler", label: "Favoriler", min: "xl" },
-  { href: "/gecmis", label: "Geçmiş", min: "2xl" },
+  { href: "/", labelKey: "nav.home", min: "md" },
+  { href: "/kesfet", labelKey: "nav.discover", min: "md" },
+  { href: "/kutuphanem", labelKey: "nav.library", min: "lg" },
+  { href: "/yayin-takvimi", labelKey: "nav.calendar", min: "lg" },
+  { href: "/top", labelKey: "nav.top", min: "xl" },
+  { href: "/dublaj", labelKey: "nav.dub", min: "xl" },
+  { href: "/arkadaslar", labelKey: "nav.social", min: "lg" },
+  { href: "/favoriler", labelKey: "nav.favorites", min: "xl" },
+  { href: "/gecmis", labelKey: "nav.history", min: "2xl" },
 ] as const;
 
 // Dar ekranda düşük öncelikli linkler gizlenir; tek satır korunur.
@@ -32,6 +34,7 @@ const MIN_CLASS: Record<(typeof NAV)[number]["min"], string> = {
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
+  const t = useT();
   const [q, setQ] = useState("");
   const [scrolled, setScrolled] = useState(false);
 
@@ -92,7 +95,7 @@ export function Navbar() {
                 {active && (
                   <span className="absolute inset-0 rounded-full bg-[var(--muted)] ring-1 ring-[var(--border)]" aria-hidden="true" />
                 )}
-                <span className="relative">{n.label}</span>
+                <span className="relative">{t(n.labelKey)}</span>
               </Link>
             );
           })}
@@ -104,7 +107,8 @@ export function Navbar() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Anime ara…"
+              placeholder={t("nav.searchPlaceholder")}
+              aria-label={t("nav.searchAria")}
               className="w-full h-10 rounded-full border border-[var(--border)] bg-[var(--card)] pl-9 pr-4 text-sm outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/30"
             />
           </div>
@@ -114,7 +118,7 @@ export function Navbar() {
         {/* Mobil/tablette Sosyal kısayolu; masaüstünde menüde yer alır. */}
         <Link
           href="/arkadaslar"
-          aria-label="Sosyal"
+          aria-label={t("nav.socialAria")}
           className={cn(
             "lg:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] transition hover:bg-[var(--muted)]",
             pathname.startsWith("/arkadaslar") && "text-[var(--primary)] border-[var(--primary)]/40"
@@ -122,6 +126,7 @@ export function Navbar() {
         >
           <Users className="h-4 w-4" />
         </Link>
+        <LanguageSwitcher className="hidden shrink-0 md:inline-flex" />
         <ThemeToggle className="hidden shrink-0 lg:inline-flex" />
         <AccountMenu />
       </div>

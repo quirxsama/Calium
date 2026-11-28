@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n";
 
 import { useState, useEffect } from "react";
 import { RotateCcw } from "lucide-react";
@@ -16,18 +17,19 @@ import {
 
 const FONTS: CaptionFontFamily[] = ["archia", "noto-sans", "inter", "nunito", "system"];
 const BACKGROUNDS: { value: CaptionBackground; label: string }[] = [
-  { value: "none", label: "Yok" },
-  { value: "dim", label: "Loş" },
-  { value: "solid", label: "Katı" },
+  { value: "none", label: "captions.none" },
+  { value: "dim", label: "captions.lighterSettings" },
+  { value: "solid", label: "captions.solidSettings" },
 ];
 const OUTLINES: { value: CaptionOutline; label: string }[] = [
-  { value: "none", label: "Yok" },
-  { value: "thin", label: "İnce" },
-  { value: "medium", label: "Orta" },
-  { value: "thick", label: "Kalın" },
+  { value: "none", label: "captions.none" },
+  { value: "thin", label: "captions.thin" },
+  { value: "medium", label: "captions.medium" },
+  { value: "thick", label: "captions.thick" },
 ];
 
 export function CaptionTab() {
+  const t = useT();
   const [settings, setSettings] = useState<CaptionSettings | null>(null);
 
   useEffect(() => {
@@ -49,13 +51,13 @@ export function CaptionTab() {
 
   return (
     <div>
-      <h2 className="mb-1 text-lg font-semibold text-[var(--foreground)]">Altyazı</h2>
-      <p className="mb-6 text-sm text-[var(--muted-foreground)]">Altyazı görünümünü özelleştirin.</p>
+      <h2 className="mb-1 text-lg font-semibold text-[var(--foreground)]">{t("captions.title")}</h2>
+      <p className="mb-6 text-sm text-[var(--muted-foreground)]">{t("captions.pageSubtitle")}</p>
 
       <div className="max-w-lg space-y-6">
         {/* Font */}
         <div>
-          <p className="mb-2 text-sm font-medium text-[var(--foreground)]">Yazı Tipi</p>
+          <p className="mb-2 text-sm font-medium text-[var(--foreground)]">{t("captions.font")}</p>
           <div className="flex flex-wrap gap-2">
             {FONTS.map((f) => (
               <button
@@ -68,7 +70,7 @@ export function CaptionTab() {
                     : "border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
                 )}
               >
-                {FONT_FAMILY_LABELS[f]}
+                {f === "system" ? t("captions.systemFont") : FONT_FAMILY_LABELS[f]}
               </button>
             ))}
           </div>
@@ -77,10 +79,11 @@ export function CaptionTab() {
         {/* Size */}
         <div>
           <p className="mb-2 text-sm font-medium text-[var(--foreground)]">
-            Boyut: {(settings.fontSizeScale * 100).toFixed(0)}%
+            {t("captions.size", { percent: (settings.fontSizeScale * 100).toFixed(0) })}
           </p>
           <input
             type="range"
+            aria-label={t("captions.sizeAria")}
             min="0.5"
             max="2"
             step="0.05"
@@ -92,10 +95,11 @@ export function CaptionTab() {
 
         {/* Color */}
         <div>
-          <p className="mb-2 text-sm font-medium text-[var(--foreground)]">Renk</p>
+          <p className="mb-2 text-sm font-medium text-[var(--foreground)]">{t("captions.color")}</p>
           <div className="flex items-center gap-3">
             <input
               type="color"
+              aria-label={t("captions.color")}
               value={settings.textColor}
               onChange={(e) => update({ textColor: e.target.value })}
               className="h-9 w-9 cursor-pointer rounded-lg border border-[var(--border)]"
@@ -106,7 +110,7 @@ export function CaptionTab() {
 
         {/* Background */}
         <div>
-          <p className="mb-2 text-sm font-medium text-[var(--foreground)]">Arka Plan</p>
+          <p className="mb-2 text-sm font-medium text-[var(--foreground)]">{t("captions.background")}</p>
           <div className="flex gap-2">
             {BACKGROUNDS.map((b) => (
               <button
@@ -119,7 +123,7 @@ export function CaptionTab() {
                     : "border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
                 )}
               >
-                {b.label}
+                {t(b.label)}
               </button>
             ))}
           </div>
@@ -127,7 +131,7 @@ export function CaptionTab() {
 
         {/* Outline */}
         <div>
-          <p className="mb-2 text-sm font-medium text-[var(--foreground)]">Kenar Çizgisi</p>
+          <p className="mb-2 text-sm font-medium text-[var(--foreground)]">{t("captions.outlineSettings")}</p>
           <div className="flex gap-2">
             {OUTLINES.map((o) => (
               <button
@@ -140,7 +144,7 @@ export function CaptionTab() {
                     : "border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
                 )}
               >
-                {o.label}
+                {t(o.label)}
               </button>
             ))}
           </div>
@@ -149,8 +153,8 @@ export function CaptionTab() {
         {/* Shadow toggle */}
         <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
           <div>
-            <p className="text-sm font-medium text-[var(--foreground)]">Gölge</p>
-            <p className="text-xs text-[var(--muted-foreground)]">Metin altına gölge ekle</p>
+            <p className="text-sm font-medium text-[var(--foreground)]">{t("captions.shadow")}</p>
+            <p className="text-xs text-[var(--muted-foreground)]">{t("captions.shadowHint")}</p>
           </div>
           <button
             type="button"
@@ -159,7 +163,7 @@ export function CaptionTab() {
               "relative h-6 w-10 rounded-full transition",
               settings.shadow ? "bg-[var(--primary)]" : "bg-[var(--muted)]"
             )}
-            aria-label="Gölge"
+            aria-label={t("captions.shadow")}
           >
             <div className={cn(
               "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform",
@@ -173,7 +177,7 @@ export function CaptionTab() {
           className="flex items-center gap-2 rounded-xl border border-[var(--border)] px-5 py-2.5 text-sm text-[var(--muted-foreground)] transition hover:bg-[var(--muted)]"
         >
           <RotateCcw className="h-4 w-4" />
-          Varsayılana Sıfırla
+          {t("captions.reset")}
         </button>
       </div>
     </div>

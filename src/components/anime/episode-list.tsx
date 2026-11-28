@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AniziumImage } from "./anizium-image";
@@ -27,6 +28,11 @@ type Props = {
   activeEpisodeId?: string;
   variant?: Variant;
   upcomingEpisode?: UpcomingEpisodePlaceholder | null;
+  /**
+   * When provided, episode clicks are handled in place instead of navigating.
+   * The href is kept on the link so middle-click / modified clicks still work.
+   */
+  onSelect?: (episodeId: string) => void;
 };
 
 type EpisodeListItem =
@@ -53,7 +59,9 @@ export function EpisodeList({
   activeEpisodeId,
   variant = "grid",
   upcomingEpisode = null,
+  onSelect,
 }: Props) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortDir>("asc");
   const activeRowRef = useRef<HTMLLIElement | null>(null);
@@ -161,13 +169,13 @@ export function EpisodeList({
           <input
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="Bölüm ara (isim veya numara)…"
+            placeholder={t("watch.episodeSearch")}
             className="h-9 w-full rounded-full border border-[var(--border)] bg-[var(--card)] pl-9 pr-9 text-sm outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/25"
           />
           {query && (
             <button
               onClick={() => onQueryChange("")}
-              aria-label="Aramayı temizle"
+              aria-label={t("watch.clearSearch")}
               className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded-full text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
             >
               <X className="h-3.5 w-3.5" />
@@ -179,20 +187,20 @@ export function EpisodeList({
           <button
             onClick={toggleSort}
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 h-9 text-xs font-medium hover:border-[var(--primary)]/50 hover:text-[var(--primary)] transition"
-            aria-label="Sıralamayı değiştir"
-            title={sort === "asc" ? "Eskiden yeniye" : "Yeniden eskiye"}
+            aria-label={t("watch.toggleSort")}
+            title={sort === "asc" ? t("watch.sortOldestTitle") : t("watch.sortNewestTitle")}
           >
             {sort === "asc" ? (
               <ArrowDownAZ className="h-3.5 w-3.5" />
             ) : (
               <ArrowUpAZ className="h-3.5 w-3.5" />
             )}
-            {sort === "asc" ? "Eski → Yeni" : "Yeni → Eski"}
+            {sort === "asc" ? t("watch.oldestFirst") : t("watch.newestFirst")}
           </button>
 
           {!compact && (
             <span className="text-xs text-[var(--muted-foreground)]">
-              {filtered.length} bölüm
+              {t("watch.episodeCount", { count: filtered.length })}
             </span>
           )}
         </div>
@@ -204,7 +212,7 @@ export function EpisodeList({
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={safePage <= 1}
-            aria-label="Önceki sayfa"
+            aria-label={t("watch.previousPage")}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] transition hover:border-[var(--primary)]/50 hover:text-[var(--primary)] disabled:opacity-40 disabled:hover:border-[var(--border)] disabled:hover:text-[var(--muted-foreground)]"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -224,7 +232,7 @@ export function EpisodeList({
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={safePage >= totalPages}
-            aria-label="Sonraki sayfa"
+            aria-label={t("watch.nextPage")}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] transition hover:border-[var(--primary)]/50 hover:text-[var(--primary)] disabled:opacity-40 disabled:hover:border-[var(--border)] disabled:hover:text-[var(--muted-foreground)]"
           >
             <ChevronRight className="h-4 w-4" />
@@ -235,7 +243,7 @@ export function EpisodeList({
       {/* List */}
       {pageItems.length === 0 ? (
         <div className="rounded-lg border border-dashed border-[var(--border)] bg-[var(--card)]/40 py-8 text-center text-sm text-[var(--muted-foreground)]">
-          Eşleşen bölüm bulunamadı.
+          {t("watch.noMatchingEpisodes")}
         </div>
       ) : compact ? (
         <ul className="space-y-2">
@@ -247,6 +255,7 @@ export function EpisodeList({
                 ep={ep.ep}
                 active={ep.ep.ID === activeEpisodeId}
                 compact
+                onSelect={onSelect}
                 rowRef={ep.ep.ID === activeEpisodeId ? activeRowRef : undefined}
               />
             ) : (
@@ -263,6 +272,7 @@ export function EpisodeList({
                 animeId={animeId}
                 ep={ep.ep}
                 active={ep.ep.ID === activeEpisodeId}
+                onSelect={onSelect}
                 rowRef={ep.ep.ID === activeEpisodeId ? activeRowRef : undefined}
               />
             ) : (
@@ -280,17 +290,17 @@ export function EpisodeList({
             disabled={safePage <= 1}
             className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 h-8 text-xs disabled:opacity-40 hover:bg-[var(--muted)]"
           >
-            <ChevronLeft className="h-3.5 w-3.5" /> Önceki
+            <ChevronLeft className="h-3.5 w-3.5" /> {t("common.previous")}
           </button>
           <span className="text-xs text-[var(--muted-foreground)]">
-            Sayfa {safePage} / {totalPages}
+            {t("common.pageOf", { page: safePage, total: totalPages })}
           </span>
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={safePage >= totalPages}
             className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 h-8 text-xs disabled:opacity-40 hover:bg-[var(--muted)]"
           >
-            Sonraki <ChevronRight className="h-3.5 w-3.5" />
+            {t("common.next")} <ChevronRight className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
@@ -305,21 +315,22 @@ function UpcomingEpisodeRow({
   upcoming: UpcomingEpisodePlaceholder;
   compact?: boolean;
 }) {
+  const t = useT();
   if (compact) {
     return (
       <li>
         <div className="flex cursor-not-allowed gap-2 rounded-lg border border-dashed border-[var(--primary)]/40 bg-[var(--primary)]/5 p-2 text-sm opacity-90">
           <div className="relative h-14 w-24 shrink-0 overflow-hidden rounded bg-[var(--muted)]">
             {upcoming.image && (
-              <AniziumImage src={upcoming.image} alt="Yaklaşan bölüm" fill sizes="96px" className="object-cover opacity-70" />
+              <AniziumImage src={upcoming.image} alt={t("watch.upcomingEpisode")} fill sizes="96px" className="object-cover opacity-70" />
             )}
             <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-[10px] font-semibold text-white">
-              Yakında
+              {t("watch.comingSoon")}
             </div>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] text-[var(--muted-foreground)]">Yaklaşan bölüm</p>
-            <p className="line-clamp-2 text-xs font-medium">Bölüm {upcoming.number ?? "-"}</p>
+            <p className="text-[11px] text-[var(--muted-foreground)]">{t("watch.upcomingEpisode")}</p>
+            <p className="line-clamp-2 text-xs font-medium">{t("watch.episodeLabel", { number: upcoming.number ?? "-" })}</p>
             <p className="mt-1 text-[11px] text-[var(--primary)]">{upcoming.releaseText}</p>
           </div>
         </div>
@@ -332,15 +343,15 @@ function UpcomingEpisodeRow({
       <div className="group flex cursor-not-allowed gap-3 rounded-xl border border-dashed border-[var(--primary)]/40 bg-[var(--primary)]/5 p-2 opacity-90">
         <div className="relative h-20 w-36 shrink-0 overflow-hidden rounded-lg bg-[var(--muted)]">
           {upcoming.image && (
-            <AniziumImage src={upcoming.image} alt="Yaklaşan bölüm" fill sizes="144px" className="object-cover opacity-70" />
+            <AniziumImage src={upcoming.image} alt={t("watch.upcomingEpisode")} fill sizes="144px" className="object-cover opacity-70" />
           )}
           <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-xs font-semibold text-white">
-            Yakında
+            {t("watch.comingSoon")}
           </div>
         </div>
         <div className="min-w-0 flex-1 py-1">
-          <p className="text-xs text-[var(--muted-foreground)]">Yaklaşan bölüm</p>
-          <h4 className="text-sm font-semibold line-clamp-1">Bölüm {upcoming.number ?? "-"}</h4>
+          <p className="text-xs text-[var(--muted-foreground)]">{t("watch.upcomingEpisode")}</p>
+          <h4 className="text-sm font-semibold line-clamp-1">{t("watch.episodeLabel", { number: upcoming.number ?? "-" })}</h4>
           <p className="mt-1 text-xs text-[var(--primary)]">{upcoming.releaseText}</p>
         </div>
       </div>
@@ -353,20 +364,34 @@ function EpisodeRow({
   ep,
   active,
   compact,
+  onSelect,
   rowRef,
 }: {
   animeId: string;
   ep: EpisodeData;
   active?: boolean;
   compact?: boolean;
+  onSelect?: (episodeId: string) => void;
   rowRef?: React.Ref<HTMLLIElement>;
 }) {
+  const t = useT();
   const href = `/izle/${encodeURIComponent(animeId)}/${encodeURIComponent(ep.ID)}`;
+  const handleClick = onSelect
+    ? (event: React.MouseEvent<HTMLAnchorElement>) => {
+        // Keep new-tab and modified clicks native; plain clicks stay in the player.
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+          return;
+        }
+        event.preventDefault();
+        onSelect(ep.ID);
+      }
+    : undefined;
   if (compact) {
     return (
       <li ref={rowRef}>
         <Link
           href={href}
+          onClick={handleClick}
           className={cn(
             "flex gap-2 rounded-lg border p-2 text-sm transition",
             active
@@ -393,7 +418,7 @@ function EpisodeRow({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <p className="text-[11px] text-[var(--muted-foreground)]">
-                Bölüm {ep.number ?? "-"}
+                {t("watch.episodeLabel", { number: ep.number ?? "-" })}
               </p>
               {ep.filler && <FillerBadge />}
             </div>
@@ -407,6 +432,7 @@ function EpisodeRow({
     <li ref={rowRef}>
       <Link
         href={href}
+        onClick={handleClick}
         className={cn(
           "group flex gap-3 rounded-xl border bg-[var(--card)] p-2 transition",
           active
@@ -431,7 +457,7 @@ function EpisodeRow({
         <div className="min-w-0 flex-1 py-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <p className="text-xs text-[var(--muted-foreground)]">
-              Bölüm {ep.number ?? "-"}
+              {t("watch.episodeLabel", { number: ep.number ?? "-" })}
             </p>
             {ep.filler && <FillerBadge />}
           </div>

@@ -4,13 +4,16 @@ import { useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AnimeCard } from "./anime-card";
 import type { AnimeData } from "@/lib/anizium/schemas";
+import { useT } from "@/i18n";
 
 type Props = {
   items: AnimeData[];
   title?: string;
 };
 
-export function RecommendedAnime({ items, title = "Benzer Animeler" }: Props) {
+export function RecommendedAnime({ items, title }: Props) {
+  const t = useT();
+  const heading = title ?? t("animePage.similarTitles");
   const ref = useRef<HTMLDivElement>(null);
   if (!items || items.length === 0) return null;
 
@@ -22,17 +25,17 @@ export function RecommendedAnime({ items, title = "Benzer Animeler" }: Props) {
   return (
     <section className="mt-10">
       <div className="mb-4 flex items-end justify-between gap-3 px-1">
-        <h2 className="text-lg font-bold tracking-tight md:text-2xl">{title}</h2>
+        <h2 className="text-lg font-bold tracking-tight md:text-2xl">{heading}</h2>
         <div className="hidden items-center gap-1.5 md:flex">
           <button
-            aria-label="Sola kaydır"
+            aria-label={t("common.scrollLeft")}
             onClick={() => scroll(-1)}
             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)]/60 backdrop-blur transition hover:scale-105 hover:border-[var(--primary)]/50 hover:text-[var(--primary)]"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
           <button
-            aria-label="Sağa kaydır"
+            aria-label={t("common.scrollRight")}
             onClick={() => scroll(1)}
             className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)]/60 backdrop-blur transition hover:scale-105 hover:border-[var(--primary)]/50 hover:text-[var(--primary)]"
           >

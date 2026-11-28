@@ -60,6 +60,16 @@ type Props = {
   poster?: string | null;
   title: string;
   startAt?: number;
+  /**
+   * Identity of the media currently loaded. When it changes the player keeps
+   * its element (and any fullscreen session) but drops the previous episode's
+   * resume point, retry counters and skip overlays.
+   */
+  mediaKey?: string;
+  /** Rendered inside the player so it stays visible in fullscreen. */
+  statusOverlay?: ReactNode;
+  /** Pauses the outgoing media while the next episode's sources load. */
+  suspended?: boolean;
   onTimeUpdate?: (currentTime: number, duration: number) => void;
   onEnded?: () => void;
   onPlay?: () => void;
@@ -204,6 +214,9 @@ export function AnimePlayer({
   poster,
   title,
   startAt,
+  mediaKey,
+  statusOverlay,
+  suspended,
   onTimeUpdate,
   onEnded,
   onPlay,
@@ -340,6 +353,7 @@ export function AnimePlayer({
   const retryNonce = retryState.url === active?.url ? retryState.count : 0;
   const streamError = !!active?.url && streamErrorUrl === active.url;
   const resumeFromRef = useRef<number | null>(null);
+  const mediaKeyRef = useRef(mediaKey);
   const { settings, update: updateCaption, reset: resetCaption } = useCaptionSettings();
   const [resolvedSubtitles, setResolvedSubtitles] = useState<SubtitleData[]>(subtitles);
 
@@ -455,6 +469,39 @@ export function AnimePlayer({
     clearStallTimer();
     clearHealthyTimer();
   }, [active?.url, clearRetryTimer, clearStallTimer, clearHealthyTimer]);
+
+  // A different episode must start from its own history point, never inherit
+  // the previous episode's playback position (quality/audio switches keep the
+  // same mediaKey and still resume through resumeFromRef).
+  useEffect(() => {
+    if (mediaKeyRef.current === mediaKey) return;
+    mediaKeyRef.current = mediaKey;
+    resumeFromRef.current = null;
+    seededRef.current = false;
+    autoplayAttemptedRef.current = false;
+    retryCountRef.current = 0;
+    lastSeekTargetRef.current = null;
+    clearRetryTimer();
+    clearStallTimer();
+    clearHealthyTimer();
+    setStreamErrorUrl(null);
+    setRetryState({ url: null, count: 0 });
+    setShowIntroSkip(false);
+    setShowRecapSkip(false);
+    setShowOutroSkip(false);
+    setShowIntroSong(false);
+    setIsIntroSongFadingOut(false);
+    setIntroProgress(0);
+    setOutroProgress(0);
+    setSelectedAudio(null);
+    setSelectedQuality(null);
+  }, [mediaKey, clearRetryTimer, clearStallTimer, clearHealthyTimer]);
+
+  useEffect(() => {
+    const p = playerRef.current;
+    if (!p || !suspended) return;
+    if (!p.paused) p.pause();
+  }, [suspended]);
 
   useEffect(() => {
     startupSeekGenRef.current += 1;
@@ -1348,6 +1395,11 @@ export function AnimePlayer({
         {overlayRightRail && (
           <div className="absolute bottom-20 right-3 z-[55] hidden max-h-[65%] w-[min(35vw,360px)] overflow-hidden md:block">
             {overlayRightRail}
+          </div>
+        )}
+        {statusOverlay && (
+          <div className="absolute inset-0 z-[68] flex flex-col items-center justify-center gap-4 bg-black/70 px-6 text-center text-white">
+            {statusOverlay}
           </div>
         )}
         {streamError && (

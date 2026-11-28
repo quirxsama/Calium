@@ -1,9 +1,11 @@
 "use client";
+import { useT } from "@/i18n";
 import { useEffect, useState } from "react";
 
 const LS_KEY = "calium:gesture-hint-shown";
 
 export function GestureHint() {
+  const t = useT();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -33,19 +35,19 @@ export function GestureHint() {
             <div className="flex items-center gap-1 text-2xl">
               <span>◀◀</span>
             </div>
-            <span className="text-xs opacity-80">Çift dokun</span>
-            <span className="text-sm font-semibold">10s Geri</span>
+            <span className="text-xs opacity-80">{t("watch.doubleTap")}</span>
+            <span className="text-sm font-semibold">{t("watch.seekBack10")}</span>
           </div>
           <div className="h-12 w-px bg-white/30" />
           <div className="flex flex-col items-center gap-1.5">
             <div className="flex items-center gap-1 text-2xl">
               <span>▶▶</span>
             </div>
-            <span className="text-xs opacity-80">Çift dokun</span>
-            <span className="text-sm font-semibold">10s İleri</span>
+            <span className="text-xs opacity-80">{t("watch.doubleTap")}</span>
+            <span className="text-sm font-semibold">{t("watch.seekForward10")}</span>
           </div>
         </div>
-        <p className="text-xs opacity-60 mt-2">Bu ipucu yalnızca bir kez gösterilir</p>
+        <p className="text-xs opacity-60 mt-2">{t("watch.gestureHintOnce")}</p>
       </div>
     </div>
   );

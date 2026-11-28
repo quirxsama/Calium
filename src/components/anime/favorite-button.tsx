@@ -2,6 +2,7 @@
 import { Heart } from "lucide-react";
 import { useEffect, useState } from "react";
 import { isFavorite, toggleFavorite } from "@/lib/storage/favorites";
+import { useT } from "@/i18n";
 
 type Props = {
   id: string;
@@ -10,6 +11,7 @@ type Props = {
 };
 
 export function FavoriteButton({ id, name, poster }: Props) {
+  const t = useT();
   const [fav, setFav] = useState(() => (typeof window !== "undefined" ? isFavorite(id) : false));
   const mounted = typeof window !== "undefined";
 
@@ -34,7 +36,7 @@ export function FavoriteButton({ id, name, poster }: Props) {
       }`}
     >
       <Heart className={`h-4 w-4 ${mounted && fav ? "fill-[var(--primary)]" : ""}`} />
-      {mounted && fav ? "Favoride" : "Favorile"}
+      {mounted && fav ? t("publicAnime.favorited") : t("publicAnime.favorite")}
     </button>
   );
 }

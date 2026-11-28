@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { useT } from "@/i18n";
 
 export interface AuthUser {
   id: string;
@@ -32,6 +33,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const t = useT();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -70,8 +72,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.dispatchEvent(new CustomEvent("calium:auth-login"));
       return { success: true };
     }
-    return { success: false, error: data.error ?? "Giriş başarısız." };
-  }, []);
+    return { success: false, error: data.error ?? t("auth.loginFailed") };
+  }, [t]);
 
   const register = useCallback(async (email: string, username: string, password: string) => {
     const res = await fetch("/api/auth/register", {
@@ -85,8 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.dispatchEvent(new CustomEvent("calium:auth-login"));
       return { success: true };
     }
-    return { success: false, error: data.error ?? "Kayıt başarısız." };
-  }, []);
+    return { success: false, error: data.error ?? t("auth.registerFailed") };
+  }, [t]);
 
   const logout = useCallback(async () => {
     await fetch("/api/auth/logout", { method: "POST" });

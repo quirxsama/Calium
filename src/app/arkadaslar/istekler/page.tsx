@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Loader2, Check, X, ArrowLeft } from "lucide-react";
+import { useT } from "@/i18n";
 
 type RequestItem = {
   id: string;
@@ -17,6 +18,7 @@ type RequestItem = {
 };
 
 export default function FollowRequestsPage() {
+  const t = useT();
   const [items, setItems] = useState<RequestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -53,10 +55,10 @@ export default function FollowRequestsPage() {
           href="/arkadaslar"
           className="inline-flex items-center gap-1.5 text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
         >
-          <ArrowLeft className="h-4 w-4" /> Geri
+          <ArrowLeft className="h-4 w-4" /> {t("common.back")}
         </Link>
       </div>
-      <h1 className="mb-4 text-2xl font-bold">Takip İstekleri</h1>
+      <h1 className="mb-4 text-2xl font-bold">{t("friends.requestsTitle")}</h1>
 
       {loading ? (
         <div className="flex items-center justify-center py-12">
@@ -64,7 +66,7 @@ export default function FollowRequestsPage() {
         </div>
       ) : items.length === 0 ? (
         <p className="py-12 text-center text-sm text-[var(--muted-foreground)]">
-          Bekleyen isteğin yok.
+          {t("friends.requestsEmpty")}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -106,7 +108,7 @@ export default function FollowRequestsPage() {
                 <button
                   onClick={() => act(u.username, "accept")}
                   disabled={pending}
-                  aria-label="Kabul et"
+                  aria-label={t("friends.acceptAria")}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-60"
                 >
                   <Check className="h-4 w-4" />
@@ -114,7 +116,7 @@ export default function FollowRequestsPage() {
                 <button
                   onClick={() => act(u.username, "decline")}
                   disabled={pending}
-                  aria-label="Reddet"
+                  aria-label={t("friends.declineAria")}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--muted)] disabled:opacity-60"
                 >
                   <X className="h-4 w-4" />

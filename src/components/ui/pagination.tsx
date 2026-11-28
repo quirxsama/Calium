@@ -1,5 +1,7 @@
+"use client";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useT } from "@/i18n";
 
 export function Pagination({
   basePath,
@@ -12,6 +14,7 @@ export function Pagination({
   totalPages: number;
   extraParams?: Record<string, string | undefined>;
 }) {
+  const t = useT();
   if (!totalPages || totalPages <= 1) return null;
   const buildHref = (p: number) => {
     const sp = new URLSearchParams();
@@ -32,12 +35,12 @@ export function Pagination({
   if (end < totalPages) pages.push(totalPages);
 
   return (
-    <nav className="mt-8 flex items-center justify-center gap-1.5 text-sm">
+    <nav className="mt-8 flex items-center justify-center gap-1.5 text-sm" aria-label={t("common.pageOf", { page, total: totalPages })}>
       {page > 1 && (
         <Link
           href={buildHref(page - 1)}
           className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]"
-          aria-label="Önceki"
+          aria-label={t("common.previous")}
         >
           <ChevronLeft className="h-4 w-4" />
         </Link>
@@ -65,7 +68,7 @@ export function Pagination({
         <Link
           href={buildHref(page + 1)}
           className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]"
-          aria-label="Sonraki"
+          aria-label={t("common.next")}
         >
           <ChevronRight className="h-4 w-4" />
         </Link>

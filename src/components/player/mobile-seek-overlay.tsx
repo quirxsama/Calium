@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MediaPlayerInstance } from "@vidstack/react";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ type Props = {
 };
 
 export function MobileSeekOverlay({ playerRef, controlsVisible, onSingleTap, isInteractiveTarget }: Props) {
+  const t = useT();
   const lastTapRef = useRef<{ time: number; zone: TapZone } | null>(null);
   const accumulatedRef = useRef(0);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -317,14 +319,14 @@ export function MobileSeekOverlay({ playerRef, controlsVisible, onSingleTap, isI
                 <SeekArrows direction="right" />
               )}
             </div>
-            <span className="text-sm font-semibold">{ripple.seconds} saniye</span>
+            <span className="text-sm font-semibold">{t("watch.seekSeconds", { seconds: ripple.seconds })}</span>
           </div>
         </div>
       )}
       {speedBoostActive && (
         <div className="absolute inset-x-0 top-5 z-30 flex justify-center pointer-events-none">
           <div className="speed-boost-pill rounded-full bg-black/65 px-4 py-2 text-sm font-semibold text-white shadow-lg ring-1 ring-white/15 backdrop-blur">
-            2x hız
+            {t("watch.speedLabel")}
           </div>
         </div>
       )}

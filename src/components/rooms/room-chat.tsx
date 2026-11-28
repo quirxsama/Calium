@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Send } from "lucide-react";
 import Image from "next/image";
+import { useT } from "@/i18n";
 
 export type ChatLine = {
   id: string;
@@ -13,6 +14,7 @@ export type ChatLine = {
   text: string;
   ts: number;
   system?: boolean;
+  systemKey?: "rooms.memberJoined" | "rooms.memberLeft";
 };
 
 type Props = {
@@ -23,6 +25,7 @@ type Props = {
 };
 
 export function RoomChat({ lines, onSend, currentUserId, onSent }: Props) {
+  const t = useT();
   const [text, setText] = useState("");
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -45,16 +48,16 @@ export function RoomChat({ lines, onSend, currentUserId, onSent }: Props) {
 
   return (
     <div className="flex h-full min-h-0 flex-col rounded-xl border border-[var(--border)] bg-[var(--card)]">
-      <div className="border-b border-[var(--border)] px-3 py-2 text-sm font-semibold">Sohbet</div>
+      <div className="border-b border-[var(--border)] px-3 py-2 text-sm font-semibold">{t("rooms.chatTitle")}</div>
       <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2">
         {lines.length === 0 && (
-          <p className="text-center text-xs text-[var(--muted-foreground)]">Henüz mesaj yok.</p>
+          <p className="text-center text-xs text-[var(--muted-foreground)]">{t("rooms.chatEmpty")}</p>
         )}
         {lines.map((l) => {
           if (l.system) {
             return (
               <p key={l.id} className="text-center text-[11px] italic text-[var(--muted-foreground)]">
-                {l.text}
+                {l.systemKey ? t(l.systemKey) : l.text}
               </p>
             );
           }
@@ -101,13 +104,13 @@ export function RoomChat({ lines, onSend, currentUserId, onSent }: Props) {
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={500}
-          placeholder="Mesaj yaz…"
+          placeholder={t("rooms.chatPlaceholder")}
           className="flex-1 h-9 rounded-full border border-[var(--border)] bg-[var(--background)] px-3 text-sm outline-none focus:border-[var(--primary)]"
         />
         <button
           type="submit"
           disabled={!text.trim()}
-          aria-label="Gönder"
+          aria-label={t("rooms.chatSend")}
           className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] transition disabled:opacity-50"
         >
           <Send className="h-4 w-4" />

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
+import { T } from "@/components/i18n/t";
+import { PublicDate } from "@/components/i18n/public-date";
 import {
   Download,
   Smartphone,
@@ -27,14 +29,6 @@ function formatBytes(bytes: number) {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 }
 
-function formatDate(date: Date) {
-  return new Intl.DateTimeFormat("tr-TR", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(date);
-}
-
 export default async function DownloadPage() {
   const latestRelease = await prisma.appRelease.findFirst({
     orderBy: { createdAt: "desc" },
@@ -52,19 +46,18 @@ export default async function DownloadPage() {
         <div className="text-center space-y-6 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 rounded-full border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-3.5 py-1.5 text-xs font-medium text-[var(--primary)] shadow-sm">
             <Smartphone className="h-3.5 w-3.5" />
-            Android İçin Calium Mobil
+            <T k="downloadPage.badge" />
           </div>
 
           <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[var(--foreground)]">
-            Anime Keyfi Artık{" "}
+            <T k="downloadPage.title" />{" "}
             <span className="bg-gradient-to-r from-[var(--primary)] to-sky-400 bg-clip-text text-transparent">
-              Cebinizde
+              <T k="downloadPage.titleHighlight" />
             </span>
           </h1>
 
           <p className="text-base sm:text-lg text-[var(--muted-foreground)] leading-relaxed">
-            Calium mobil uygulamasıyla en popüler animeleri dilediğiniz her yerde yüksek çözünürlükle
-            izleyin. Senkronize izleme geçmişi ve yeni bölüm bildirimleriyle hiçbir anı kaçırmayın.
+            <T k="downloadPage.description" />
           </p>
 
           {/* İndirme Butonu / Durum Kutusu */}
@@ -76,7 +69,7 @@ export default async function DownloadPage() {
                   className="group relative inline-flex items-center gap-3 rounded-2xl bg-[var(--primary)] px-8 py-4 text-base font-semibold text-[var(--primary-foreground)] shadow-xl shadow-[var(--primary)]/25 transition-all hover:scale-[1.02] hover:opacity-95 active:scale-[0.98]"
                 >
                   <Download className="h-5 w-5 transition-transform group-hover:-translate-y-0.5" />
-                  <span>Android APK İndir</span>
+                  <span><T k="downloadPage.download" /></span>
                   <span className="rounded-md bg-black/20 px-2 py-0.5 text-xs font-normal">
                     {latestRelease.version}
                   </span>
@@ -85,21 +78,21 @@ export default async function DownloadPage() {
                 <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-[var(--muted-foreground)]">
                   {latestRelease.fileSize > 0 && (
                     <>
-                      <span>Boyut: <strong className="text-[var(--foreground)]">{formatBytes(latestRelease.fileSize)}</strong></span>
+                      <span><T k="downloadPage.size" /> <strong className="text-[var(--foreground)]">{formatBytes(latestRelease.fileSize)}</strong></span>
                       <span>•</span>
                     </>
                   )}
-                  <span>Güncelleme: <strong className="text-[var(--foreground)]">{formatDate(latestRelease.createdAt)}</strong></span>
+                  <span><T k="downloadPage.updated" /> <strong className="text-[var(--foreground)]"><PublicDate value={latestRelease.createdAt.toISOString()} /></strong></span>
                   <span>•</span>
-                  <span>İndirilme: <strong className="text-[var(--foreground)]">{latestRelease.downloadCount} kez</strong></span>
+                  <span><T k="downloadPage.downloads" /> <strong className="text-[var(--foreground)]"><T k="downloadPage.downloadCount" vars={{ count: latestRelease.downloadCount }} /></strong></span>
                 </div>
               </>
             ) : (
               <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)]/70 p-6 text-center max-w-md">
                 <Smartphone className="h-8 w-8 text-[var(--primary)] mx-auto mb-2 opacity-80" />
-                <h3 className="font-semibold text-[var(--foreground)]">Mobil Sürüm Hazırlanıyor</h3>
+                <h3 className="font-semibold text-[var(--foreground)]"><T k="downloadPage.comingSoonTitle" /></h3>
                 <p className="text-xs text-[var(--muted-foreground)] mt-1">
-                  Android APK sürümü çok yakında yayınlanacak. Güncellemeler için takipte kalın!
+                  <T k="downloadPage.comingSoonBody" />
                 </p>
               </div>
             )}
@@ -111,7 +104,7 @@ export default async function DownloadPage() {
           <div className="mt-12 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 shadow-sm max-w-3xl mx-auto">
             <div className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)] mb-2">
               <FileText className="h-4 w-4 text-[var(--primary)]" />
-              Sürüm {latestRelease.version} Yenilikleri:
+              <T k="downloadPage.releaseNotes" vars={{ version: latestRelease.version }} />
             </div>
             <p className="text-sm text-[var(--muted-foreground)] whitespace-pre-line leading-relaxed">
               {latestRelease.notes}
@@ -123,10 +116,10 @@ export default async function DownloadPage() {
         <div className="mt-20">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Mobil Uygulama Ayrıcalıkları
+              <T k="downloadPage.featuresTitle" />
             </h2>
             <p className="text-sm text-[var(--muted-foreground)] mt-2">
-              Neden mobil uygulamayı tercih etmelisiniz?
+              <T k="downloadPage.featuresSubtitle" />
             </p>
           </div>
 
@@ -135,9 +128,9 @@ export default async function DownloadPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 mb-4">
                 <Zap className="h-5 w-5" />
               </div>
-              <h3 className="font-semibold text-base mb-1">Hızlı & Akıcı</h3>
+              <h3 className="font-semibold text-base mb-1"><T k="downloadPage.fastTitle" /></h3>
               <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                Mobilde optimize edilmiş video oynatıcıyla donma veya takılma olmadan kesintisiz izleyin.
+                <T k="downloadPage.fastBody" />
               </p>
             </div>
 
@@ -145,9 +138,9 @@ export default async function DownloadPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)] mb-4">
                 <Sparkles className="h-5 w-5" />
               </div>
-              <h3 className="font-semibold text-base mb-1">Tam Senkronizasyon</h3>
+              <h3 className="font-semibold text-base mb-1"><T k="downloadPage.syncTitle" /></h3>
               <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                İzleme geçmişiniz, favorileriniz ve listeleriniz web ile mobil arasında anında senkronize olur.
+                <T k="downloadPage.syncBody" />
               </p>
             </div>
 
@@ -155,9 +148,9 @@ export default async function DownloadPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/10 text-sky-500 mb-4">
                 <Bell className="h-5 w-5" />
               </div>
-              <h3 className="font-semibold text-base mb-1">Bölüm Bildirimleri</h3>
+              <h3 className="font-semibold text-base mb-1"><T k="downloadPage.notificationsTitle" /></h3>
               <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                Favori animelerinizin yeni bölümleri yayınlandığı anda cebinize anlık bildirim gelsin.
+                <T k="downloadPage.notificationsBody" />
               </p>
             </div>
 
@@ -165,9 +158,9 @@ export default async function DownloadPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500 mb-4">
                 <ShieldCheck className="h-5 w-5" />
               </div>
-              <h3 className="font-semibold text-base mb-1">Güvenli & Doğrudan</h3>
+              <h3 className="font-semibold text-base mb-1"><T k="downloadPage.secureTitle" /></h3>
               <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                Resmi Calium kaynaklarından derlenmiş, üçüncü taraf reklam veya zararlı kod içermeyen temiz paket.
+                <T k="downloadPage.secureBody" />
               </p>
             </div>
           </div>
@@ -178,13 +171,13 @@ export default async function DownloadPage() {
           <div className="max-w-2xl mb-8">
             <div className="inline-flex items-center gap-1.5 rounded-md bg-[var(--muted)] px-2.5 py-1 text-xs font-medium text-[var(--muted-foreground)] mb-3">
               <HelpCircle className="h-3.5 w-3.5" />
-              Rehber
+              <T k="downloadPage.guide" />
             </div>
             <h2 className="text-2xl font-bold tracking-tight">
-              APK Dosyası Nasıl Kurulur?
+              <T k="downloadPage.installTitle" />
             </h2>
             <p className="text-sm text-[var(--muted-foreground)] mt-1">
-              Android cihazınıza Calium uygulamasını yüklemek yalnızca birkaç saniyenizi alır.
+              <T k="downloadPage.installSubtitle" />
             </p>
           </div>
 
@@ -193,9 +186,9 @@ export default async function DownloadPage() {
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--primary)]/10 text-[var(--primary)] font-bold text-sm mb-3">
                 1
               </div>
-              <h4 className="font-semibold text-sm mb-1">APK Dosyasını İndirin</h4>
+              <h4 className="font-semibold text-sm mb-1"><T k="downloadPage.stepDownloadTitle" /></h4>
               <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                Yukarıdaki &quot;Android APK İndir&quot; butonuna dokunarak kurulum dosyasını telefonunuza indirin.
+                <T k="downloadPage.stepDownloadBody" />
               </p>
             </div>
 
@@ -203,9 +196,9 @@ export default async function DownloadPage() {
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--primary)]/10 text-[var(--primary)] font-bold text-sm mb-3">
                 2
               </div>
-              <h4 className="font-semibold text-sm mb-1">Yüklemeye İzin Verin</h4>
+              <h4 className="font-semibold text-sm mb-1"><T k="downloadPage.stepAllowTitle" /></h4>
               <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                İndirme tamamlandığında bildirime tıklayın. Güvenlik uyarısı çıkarsa tarayıcınız için &quot;Bilinmeyen kaynaklardan yükle&quot; iznini açın.
+                <T k="downloadPage.stepAllowBody" />
               </p>
             </div>
 
@@ -213,9 +206,9 @@ export default async function DownloadPage() {
               <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--primary)]/10 text-[var(--primary)] font-bold text-sm mb-3">
                 3
               </div>
-              <h4 className="font-semibold text-sm mb-1">Kurulumu Tamamlayın</h4>
+              <h4 className="font-semibold text-sm mb-1"><T k="downloadPage.stepFinishTitle" /></h4>
               <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                &quot;Yükle&quot; butonuna dokunup kurulumu tamamlayın. Uygulamayı açarak Calium hesabınızla giriş yapın ve izlemeye başlayın!
+                <T k="downloadPage.stepFinishBody" />
               </p>
             </div>
           </div>
@@ -223,32 +216,32 @@ export default async function DownloadPage() {
 
         {/* Sıkça Sorulan Sorular */}
         <div className="mt-20 max-w-3xl mx-auto space-y-4">
-          <h2 className="text-xl font-bold text-center mb-6">Sıkça Sorulan Sorular</h2>
+          <h2 className="text-xl font-bold text-center mb-6"><T k="downloadPage.faqTitle" /></h2>
 
           <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
             <h4 className="font-semibold text-sm text-[var(--foreground)]">
-              Calium APK dosyası güvenli mi?
+              <T k="downloadPage.faqSecurityTitle" />
             </h4>
             <p className="text-xs text-[var(--muted-foreground)] mt-2 leading-relaxed">
-              Evet. APK dosyası doğrudan Calium sunucularında barındırılır. Hiçbir casus yazılım veya üçüncü taraf reklam içermez.
+              <T k="downloadPage.faqSecurityBody" />
             </p>
           </div>
 
           <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
             <h4 className="font-semibold text-sm text-[var(--foreground)]">
-              Yeni bir sürüm çıktığında nasıl güncellerim?
+              <T k="downloadPage.faqUpdateTitle" />
             </h4>
             <p className="text-xs text-[var(--muted-foreground)] mt-2 leading-relaxed">
-              Bu sayfadan yeni APK&apos;yı indirip mevcut uygulamanın üzerine yüklemeniz yeterlidir. Verileriniz ve oturumunuz kaybolmaz.
+              <T k="downloadPage.faqUpdateBody" />
             </p>
           </div>
 
           <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-5">
             <h4 className="font-semibold text-sm text-[var(--foreground)]">
-              iOS (iPhone / iPad) desteği var mı?
+              <T k="downloadPage.faqIosTitle" />
             </h4>
             <p className="text-xs text-[var(--muted-foreground)] mt-2 leading-relaxed">
-              iOS cihazlarda Safari üzerinden Calium&apos;u açıp &quot;Paylaş &gt; Ana Ekrana Ekle&quot; seçeneğini kullanarak tıpkı bir mobil uygulama gibi tam ekran kullanabilirsiniz.
+              <T k="downloadPage.faqIosBody" />
             </p>
           </div>
         </div>

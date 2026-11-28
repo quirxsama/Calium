@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/context";
 import { UserPlus, Loader2, Eye, EyeOff } from "lucide-react";
+import { useT } from "@/i18n";
 
 export default function RegisterPage() {
+  const t = useT();
   const router = useRouter();
   const { register } = useAuth();
   const [email, setEmail] = useState("");
@@ -25,7 +27,7 @@ export default function RegisterPage() {
     if (result.success) {
       router.push("/");
     } else {
-      setError(result.error || "Kayıt başarısız.");
+      setError(result.error || t("auth.registerFailed"));
     }
   }
 
@@ -37,9 +39,9 @@ export default function RegisterPage() {
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--primary)]/10 ring-1 ring-[var(--primary)]/20">
               <UserPlus className="h-7 w-7 text-[var(--primary)]" />
             </div>
-            <h1 className="text-2xl font-bold text-[var(--foreground)]">Kayıt Ol</h1>
+            <h1 className="text-2xl font-bold text-[var(--foreground)]">{t("auth.registerTitle")}</h1>
             <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-              Ücretsiz hesap oluşturun
+              {t("auth.registerSubtitle")}
             </p>
           </div>
 
@@ -52,7 +54,7 @@ export default function RegisterPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">
-                Email
+                {t("auth.email")}
               </label>
               <input
                 id="email"
@@ -62,13 +64,13 @@ export default function RegisterPage() {
                 required
                 autoComplete="email"
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/30"
-                placeholder="ornek@email.com"
+                placeholder={t("auth.emailPlaceholder")}
               />
             </div>
 
             <div>
               <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">
-                Kullanıcı Adı
+                {t("auth.username")}
               </label>
               <input
                 id="username"
@@ -78,16 +80,16 @@ export default function RegisterPage() {
                 required
                 autoComplete="username"
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/30"
-                placeholder="kullanici_adi"
+                placeholder={t("auth.usernamePlaceholder")}
               />
               <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                3-20 karakter, harf, rakam ve alt çizgi
+                {t("auth.usernameHint")}
               </p>
             </div>
 
             <div>
               <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-[var(--foreground)]">
-                Şifre
+                {t("auth.password")}
               </label>
               <div className="relative">
                 <input
@@ -98,13 +100,13 @@ export default function RegisterPage() {
                   required
                   autoComplete="new-password"
                   className="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 pr-11 text-sm outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/30"
-                  placeholder="En az 6 karakter"
+                  placeholder={t("auth.passwordPlaceholder")}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPw((v) => !v)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
-                  aria-label={showPw ? "Şifreyi gizle" : "Şifreyi göster"}
+                  aria-label={showPw ? t("auth.hidePassword") : t("auth.showPassword")}
                 >
                   {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -117,14 +119,14 @@ export default function RegisterPage() {
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] py-3 text-sm font-semibold text-[var(--primary-foreground)] transition hover:opacity-90 disabled:opacity-50"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-              Kayıt Ol
+              {t("auth.registerAction")}
             </button>
           </form>
 
           <p className="mt-6 text-center text-sm text-[var(--muted-foreground)]">
-            Zaten hesabınız var mı?{" "}
+            {t("auth.hasAccount")}{" "}
             <Link href="/giris" className="font-medium text-[var(--primary)] hover:underline">
-              Giriş yapın
+              {t("auth.goLogin")}
             </Link>
           </p>
         </div>

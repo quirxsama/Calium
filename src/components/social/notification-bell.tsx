@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bell, Check, Inbox, Trash2, X } from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/i18n";
 
 type NotifItem = {
   id: string;
@@ -26,21 +27,22 @@ type NotifItem = {
   createdAt: string;
 };
 
-const TYPE_LABEL: Record<string, (p: NotifItem["payload"]) => string> = {
-  follow: (p) => `${p.displayName || p.username} seni takip etmeye başladı`,
-  follow_request: (p) => `${p.displayName || p.username} takip isteği gönderdi`,
-  follow_accepted: (p) => `${p.displayName || p.username} takip isteğini kabul etti`,
-  invite: (p) => `${p.displayName || p.username} seni birlikte izlemeye davet etti`,
-  room_join: (p) => `${p.displayName || p.username} bir oda açtı`,
-  room_request: (p) => `${p.displayName || p.username} birlikte izlemeye çağırıyor`,
-  room_join_request: (p) => `${p.displayName || p.username} odanıza katılmak istiyor`,
-  room_join_accepted: (p) => `${p.displayName || p.username} katılma isteğinizi kabul etti`,
-  offline_invite: (p) => `${p.displayName || p.username} seni birlikte izlemeye çağırıyor`,
-  offline_invite_accepted: (p) => `${p.displayName || p.username} davetinizi kabul etti — oda oluşturuldu`,
-  new_episode: (p) => `${p.animeTitle || "Anime"} için yeni bölüm çıktı: Bölüm ${p.episodeNumber}`,
+const TYPE_LABEL: Record<string, string> = {
+  follow: "social.notificationFollow",
+  follow_request: "social.notificationFollowRequest",
+  follow_accepted: "social.notificationFollowAccepted",
+  invite: "social.notificationInvite",
+  room_join: "social.notificationRoomJoin",
+  room_request: "social.notificationRoomRequest",
+  room_join_request: "social.notificationJoinRequest",
+  room_join_accepted: "social.notificationJoinAccepted",
+  offline_invite: "social.notificationOfflineInvite",
+  offline_invite_accepted: "social.notificationOfflineAccepted",
+  new_episode: "social.notificationEpisode",
 };
 
 export function NotificationBell() {
+  const { t, locale } = useLocale();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotifItem[]>([]);
@@ -169,7 +171,7 @@ export function NotificationBell() {
     <div ref={boxRef} className="relative">
       <button
         type="button"
-        aria-label="Bildirimler"
+        aria-label={t("social.notifications")}
         onClick={() => {
           setOpen((v) => !v);
           if (!open) refresh();
@@ -187,7 +189,7 @@ export function NotificationBell() {
       {open && (
         <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-lg z-50 max-sm:fixed max-sm:inset-x-2 max-sm:top-14 max-sm:w-auto max-sm:mt-0">
           <div className="flex items-center justify-between border-b border-[var(--border)] px-3 py-2">
-            <span className="text-sm font-semibold">Bildirimler</span>
+            <span className="text-sm font-semibold">{t("social.notifications")}</span>
             <div className="flex items-center gap-2">
               {unread > 0 && (
                 <button
@@ -195,7 +197,7 @@ export function NotificationBell() {
                   onClick={markAllRead}
                   className="inline-flex items-center gap-1 text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
                 >
-                  <Check className="h-3 w-3" /> Okundu
+                  <Check className="h-3 w-3" /> {t("social.markRead")}
                 </button>
               )}
               {items.length > 0 && (
@@ -204,23 +206,27 @@ export function NotificationBell() {
                   onClick={clearAll}
                   className="inline-flex items-center gap-1 text-xs text-red-400 hover:text-red-300"
                 >
-                  <Trash2 className="h-3 w-3" /> Temizle
+                  <Trash2 className="h-3 w-3" /> {t("social.clear")}
                 </button>
               )}
             </div>
           </div>
           <div className="max-h-96 overflow-y-auto">
             {loading && items.length === 0 ? (
-              <p className="p-6 text-center text-xs text-[var(--muted-foreground)]">Yükleniyor…</p>
+              <p className="p-6 text-center text-xs text-[var(--muted-foreground)]">{t("social.loading")}</p>
             ) : items.length === 0 ? (
               <div className="flex flex-col items-center gap-2 p-6 text-[var(--muted-foreground)]">
                 <Inbox className="h-6 w-6" />
-                <p className="text-xs">Bildirim yok.</p>
+                <p className="text-xs">{t("social.noNotifications")}</p>
               </div>
             ) : (
               <ul className="divide-y divide-[var(--border)]">
                 {items.map((n) => {
-                  const label = TYPE_LABEL[n.type]?.(n.payload) ?? n.type;
+                  const label = TYPE_LABEL[n.type] ? t(TYPE_LABEL[n.type], {
+                     name: n.payload.displayName || n.payload.username || t("social.someone"),
+                     anime: String(n.payload.animeTitle || t("social.anime")),
+                     episode: String(n.payload.episodeNumber ?? ""),
+                   }) : n.type;
                   const href = linkFor(n);
                   const isRead = !!n.readAt;
                   const body = (
@@ -235,7 +241,7 @@ export function NotificationBell() {
                       <div className="min-w-0 flex-1">
                         <p className="text-xs text-[var(--foreground)]">{label}</p>
                         <p className="mt-0.5 text-[11px] text-[var(--muted-foreground)]">
-                          {new Date(n.createdAt).toLocaleString("tr-TR")}
+                          {new Date(n.createdAt).toLocaleString(locale)}
                         </p>
                       </div>
                     </div>
@@ -258,14 +264,14 @@ export function NotificationBell() {
                               onClick={() => respondInvite(String(n.payload.inviteId), n.id, "accept")}
                               className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[var(--primary)] px-3 py-1.5 text-xs font-medium text-[var(--primary-foreground)]"
                             >
-                              <Check className="h-3.5 w-3.5" /> Kabul Et
+                              <Check className="h-3.5 w-3.5" /> {t("social.accept")}
                             </button>
                             <button
                               type="button"
                               onClick={() => respondInvite(String(n.payload.inviteId), n.id, "decline")}
                               className="inline-flex items-center justify-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted-foreground)]"
                             >
-                              <X className="h-3.5 w-3.5" /> Reddet
+                              <X className="h-3.5 w-3.5" /> {t("social.decline")}
                             </button>
                           </div>
                         </div>
@@ -278,14 +284,14 @@ export function NotificationBell() {
                               onClick={() => respondJoinRequest(n, "accept")}
                               className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[var(--primary)] px-3 py-1.5 text-xs font-medium text-[var(--primary-foreground)]"
                             >
-                              <Check className="h-3.5 w-3.5" /> Kabul Et
+                              <Check className="h-3.5 w-3.5" /> {t("social.accept")}
                             </button>
                             <button
                               type="button"
                               onClick={() => respondJoinRequest(n, "decline")}
                               className="inline-flex items-center justify-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted-foreground)]"
                             >
-                              <X className="h-3.5 w-3.5" /> Reddet
+                              <X className="h-3.5 w-3.5" /> {t("social.decline")}
                             </button>
                           </div>
                         </div>
@@ -298,14 +304,14 @@ export function NotificationBell() {
                               onClick={() => respondOfflineInvite(n, "accept")}
                               className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[var(--primary)] px-3 py-1.5 text-xs font-medium text-[var(--primary-foreground)]"
                             >
-                              <Check className="h-3.5 w-3.5" /> Kabul Et
+                              <Check className="h-3.5 w-3.5" /> {t("social.accept")}
                             </button>
                             <button
                               type="button"
                               onClick={() => respondOfflineInvite(n, "decline")}
                               className="inline-flex items-center justify-center gap-1 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted-foreground)]"
                             >
-                              <X className="h-3.5 w-3.5" /> Reddet
+                              <X className="h-3.5 w-3.5" /> {t("social.decline")}
                             </button>
                           </div>
                         </div>
@@ -318,7 +324,7 @@ export function NotificationBell() {
                               onClick={() => { markRead(n.id); setOpen(false); }}
                               className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[var(--primary)] px-3 py-1.5 text-xs font-medium text-[var(--primary-foreground)]"
                             >
-                              <Check className="h-3.5 w-3.5" /> Odaya Git
+                              <Check className="h-3.5 w-3.5" /> {t("social.goToRoom")}
                             </Link>
                           </div>
                         </div>
@@ -332,7 +338,7 @@ export function NotificationBell() {
                           {!isRead && (
                             <div className="flex gap-2 px-3 pb-3">
                               <span className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[var(--primary)] px-3 py-1.5 text-xs font-medium text-[var(--primary-foreground)]">
-                                <Check className="h-3.5 w-3.5" /> Odaya Git
+                                <Check className="h-3.5 w-3.5" /> {t("social.goToRoom")}
                               </span>
                             </div>
                           )}

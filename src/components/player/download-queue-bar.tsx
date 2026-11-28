@@ -5,8 +5,10 @@ import { Check, ChevronUp, Loader2, X, XCircle } from "lucide-react";
 import { useDownloadQueue } from "@/hooks/use-download-queue";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { useT } from "@/i18n";
 
 export function DownloadQueueBar() {
+  const t = useT();
   const { queue, cancel, clearCompleted } = useDownloadQueue();
   const [expanded, setExpanded] = useState(false);
 
@@ -44,8 +46,8 @@ export function DownloadQueueBar() {
             <div className="flex-1 min-w-0 text-left">
               <p className="text-xs font-semibold">
                 {activeItems.length > 0
-                  ? `${activeItems.length} bölüm indiriliyor`
-                  : `${completedCount} bölüm indirildi`}
+                  ? t("watch.queueActive", { count: activeItems.length })
+                  : t("watch.queueDone", { count: completedCount })}
               </p>
               {activeItems.length > 0 && (
                 <p className="text-[10px] text-[var(--muted-foreground)] truncate">
@@ -58,10 +60,11 @@ export function DownloadQueueBar() {
         ) : (
           <>
             <div className="flex items-center justify-between mb-2 px-1">
-              <h3 className="text-xs font-semibold">İndirme Kuyruğu</h3>
+              <h3 className="text-xs font-semibold">{t("watch.downloadQueue")}</h3>
               <button
                 type="button"
                 onClick={() => setExpanded(false)}
+                aria-label={t("common.close")}
                 className="rounded-full p-0.5 text-[var(--muted-foreground)] hover:bg-[var(--muted)]"
               >
                 <X className="h-3.5 w-3.5" />
@@ -93,12 +96,13 @@ export function DownloadQueueBar() {
                       <p className="text-[10px] text-red-500 mt-0.5">{item.error}</p>
                     )}
                     {item.status === "queued" && (
-                      <p className="text-[10px] text-[var(--muted-foreground)] mt-0.5">Sırada bekliyor</p>
+                      <p className="text-[10px] text-[var(--muted-foreground)] mt-0.5">{t("watch.queued")}</p>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={() => cancel(item.id)}
+                    aria-label={t("common.cancel")}
                     className="rounded-full p-1 text-[var(--muted-foreground)] hover:bg-red-500/10 hover:text-red-500 shrink-0"
                   >
                     <XCircle className="h-3.5 w-3.5" />
@@ -115,7 +119,7 @@ export function DownloadQueueBar() {
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium line-clamp-1">{item.animeName}</p>
                     <p className="text-[10px] text-[var(--muted-foreground)] line-clamp-1">
-                      {item.episodeName} · İndirildi
+                      {item.episodeName} · {t("watch.downloaded")}
                     </p>
                   </div>
                 </div>
@@ -128,14 +132,14 @@ export function DownloadQueueBar() {
                   href="/indirilenler"
                   className="text-[11px] font-medium text-[var(--primary)] hover:underline"
                 >
-                  İndirilenleri gör
+                  {t("watch.viewDownloads")}
                 </Link>
                 <button
                   type="button"
                   onClick={handleClearCompleted}
                   className="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
                 >
-                  Tamamlananları temizle
+                  {t("watch.clearCompleted")}
                 </button>
               </div>
             )}

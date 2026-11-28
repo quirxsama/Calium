@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Season } from "@/lib/anizium/schemas";
 import type { UpcomingEpisodePlaceholder } from "@/lib/anizium/calendar";
 import { EpisodeList } from "./episode-list";
+import { useT } from "@/i18n";
 
 export function SeasonTabs({
   animeId,
@@ -13,10 +14,13 @@ export function SeasonTabs({
   seasons: Season[];
   upcomingEpisode?: UpcomingEpisodePlaceholder | null;
 }) {
+  const t = useT();
   const [active, setActive] = useState(seasons[0]?.ID);
   if (!seasons.length) {
     return (
-      <p className="text-[var(--muted-foreground)]">Bölüm bilgisi bulunamadı.</p>
+      <p className="text-[var(--muted-foreground)]">
+        {t("animePage.noEpisodeInfo")}
+      </p>
     );
   }
   const season = seasons.find((s) => s.ID === active) ?? seasons[0];

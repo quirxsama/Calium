@@ -1,4 +1,5 @@
 "use client";
+import { useLocale } from "@/i18n";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -23,6 +24,7 @@ type RatingResponse = {
 };
 
 export function RatingWidget({ animeId, className }: RatingWidgetProps) {
+  const { t, locale } = useLocale();
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
@@ -77,7 +79,7 @@ export function RatingWidget({ animeId, className }: RatingWidgetProps) {
     if (submitting !== null || authLoading) return;
     if (!user) {
       setNeedsAuth(true);
-      toast("Puan vermek için giriş yapmalısın.", "error");
+      toast(t("comments.ratingLoginRequired"), "error");
       router.push("/giris");
       return;
     }
@@ -92,11 +94,11 @@ export function RatingWidget({ animeId, className }: RatingWidgetProps) {
       const json = (await res.json()) as RatingResponse;
       if (res.status === 401) {
         setNeedsAuth(true);
-        toast("Puan vermek için giriş yapmalısın.", "error");
+        toast(t("comments.ratingLoginRequired"), "error");
         return;
       }
       if (!res.ok || !json.success || !json.data) {
-        toast(json.error ?? "Puan kaydedilemedi.", "error");
+        toast(json.error ?? t("comments.ratingSaveFailed"), "error");
         return;
       }
       setSummary({
@@ -105,9 +107,9 @@ export function RatingWidget({ animeId, className }: RatingWidgetProps) {
         myRating: json.data.myRating ?? value,
       });
       setNeedsAuth(false);
-      toast("Puanın kaydedildi.", "success");
+      toast(t("comments.ratingSaved"), "success");
     } catch {
-      toast("Puan kaydedilemedi.", "error");
+      toast(t("comments.ratingSaveFailed"), "error");
     } finally {
       setSubmitting(null);
     }
@@ -125,7 +127,7 @@ export function RatingWidget({ animeId, className }: RatingWidgetProps) {
         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
         <span className="h-4 w-14 animate-pulse rounded bg-[var(--muted)]" />
         <span className="h-7 w-40 animate-pulse rounded-lg bg-[var(--muted)]" />
-        <span className="sr-only">Puanlar yükleniyor</span>
+        <span className="sr-only">{t("comments.ratingsLoading")}</span>
       </div>
     );
   }
@@ -139,13 +141,13 @@ export function RatingWidget({ animeId, className }: RatingWidgetProps) {
         )}
       >
         <Star className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>Puanlar yüklenemedi.</span>
+        <span>{t("comments.ratingsLoadFailed")}</span>
         <button
           type="button"
           onClick={() => setReloadKey((key) => key + 1)}
           className="font-medium text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
         >
-          Tekrar dene
+          {t("common.retry")}
         </button>
       </div>
     );
@@ -153,8 +155,8 @@ export function RatingWidget({ animeId, className }: RatingWidgetProps) {
 
   const average = summary.average;
   const hasVotes = summary.count > 0 && average !== null;
-  const averageText = average !== null ? average.toFixed(1) : "—";
-  const countText = summary.count > 0 ? `(${summary.count} oy)` : "Henüz oy yok";
+  const averageText = average !== null ? average.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—";
+  const countText = summary.count > 0 ? t("comments.voteCount", { count: summary.count }) : t("comments.noVotes");
   const currentRating = summary.myRating;
   const previewValue = hovered ?? currentRating;
   const showLoginHint = needsAuth || (!authLoading && !user);
@@ -169,7 +171,7 @@ export function RatingWidget({ animeId, className }: RatingWidgetProps) {
     >
       <div className="flex min-w-0 flex-col">
         <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
-          Topluluk puanı
+          {t("comments.communityRating")}
         </span>
         <span className="flex items-baseline gap-1">
           <Star
@@ -199,7 +201,7 @@ export function RatingWidget({ animeId, className }: RatingWidgetProps) {
       <div className="flex w-full min-w-0 flex-col gap-1 sm:w-auto">
         <div
           role="group"
-          aria-label="Puan ver"
+          aria-label={t("comments.rate")}
           className="inline-flex w-full overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--background)] sm:w-auto"
         >
           {SCORES.map((score) => {
@@ -216,9 +218,9 @@ export function RatingWidget({ animeId, className }: RatingWidgetProps) {
                 onFocus={() => setHovered(score)}
                 onBlur={() => setHovered(null)}
                 disabled={buttonsDisabled}
-                aria-label={`${score} / 10 puan ver`}
+                aria-label={t("comments.rateScoreAria", { score })}
                 aria-pressed={selected}
-                title={`${score} puan`}
+                title={t("comments.rateScoreTitle", { score })}
                 className={cn(
                   "relative flex h-8 flex-1 items-center justify-center border-r border-[var(--border)] text-[11px] font-semibold tabular-nums transition-colors last:border-r-0 sm:w-6 sm:flex-none",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ring)]",
@@ -242,23 +244,23 @@ export function RatingWidget({ animeId, className }: RatingWidgetProps) {
         <span className="text-[10px] leading-none text-[var(--muted-foreground)]" aria-live="polite">
           {currentRating !== null ? (
             <>
-              Senin puanın:{" "}
+              {t("comments.yourRating")}{" "}
               <span className="font-semibold text-[var(--foreground)]">{currentRating}</span>
             </>
           ) : showLoginHint ? (
             <>
-              Puan vermek için{" "}
+              {t("comments.loginHintPrefix")}{" "}
               <Link
                 href="/giris"
                 className="font-medium text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
               >
-                giriş yap
+                {t("comments.loginHintLink")}
               </Link>
             </>
           ) : authLoading ? (
-            "Yükleniyor…"
+            t("common.loading")
           ) : (
-            "Puan vermek için bir sayı seç"
+            t("comments.selectScore")
           )}
         </span>
       </div>

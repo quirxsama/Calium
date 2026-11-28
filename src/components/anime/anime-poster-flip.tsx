@@ -5,6 +5,7 @@ import { motion, useAnimation } from "framer-motion";
 import { AniziumImage } from "./anizium-image";
 import { Play, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 
 function extractYouTubeId(url: string): string | null {
   const match = url.match(
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export function AnimePosterFlip({ poster, youtubeUrl, alt, className }: Props) {
+  const t = useT();
   const [showVideo, setShowVideo] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const controls = useAnimation();
@@ -93,13 +95,13 @@ export function AnimePosterFlip({ poster, youtubeUrl, alt, className }: Props) {
               />
             ) : (
               <div className="flex h-full items-center justify-center text-xs text-[var(--muted-foreground)]">
-                Poster yok
+                {t("common.noPoster")}
               </div>
             )}
             <button
               onClick={flipToVideo}
               disabled={isAnimating}
-              aria-label="Fragmanı oynat"
+              aria-label={t("animePage.playTrailer")}
               className="absolute right-2 top-2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] disabled:opacity-50"
             >
               <Play className="h-4 w-4 fill-current" />
@@ -109,7 +111,7 @@ export function AnimePosterFlip({ poster, youtubeUrl, alt, className }: Props) {
           <div className="relative h-[200px] w-[300px] overflow-hidden rounded-xl border border-[var(--border)] bg-black shadow-lg">
             <iframe
               src={embedUrl}
-              title="Fragman"
+              title={t("animePage.trailerTitle")}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
               className="absolute inset-0 h-full w-full border-0"
@@ -117,7 +119,7 @@ export function AnimePosterFlip({ poster, youtubeUrl, alt, className }: Props) {
             <button
               onClick={flipToPoster}
               disabled={isAnimating}
-              aria-label="Posteri göster"
+              aria-label={t("animePage.showPoster")}
               className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white backdrop-blur transition hover:bg-black/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 disabled:opacity-50"
             >
               <RotateCcw className="h-4 w-4" />

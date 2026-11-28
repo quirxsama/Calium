@@ -1,21 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ExternalLink, Loader2, MessageSquare, Trash2 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import type { AdminCommentItem } from "@/lib/comments/types";
+import { useLocale } from "@/i18n";
 
 type Data = {
   comments: AdminCommentItem[];
   nextCursor: string | null;
 };
 
-function formatDate(value: string) {
+function formatDate(value: string, locale: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("tr-TR", {
+  return date.toLocaleString(locale, {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -25,6 +26,10 @@ function formatDate(value: string) {
 }
 
 export function AdminCommentModeration() {
+  const { t, locale } = useLocale();
+  const formatLocale = locale === "tr" ? "tr-TR" : "en-US";
+  const tRef = useRef(t);
+  useEffect(() => { tRef.current = t; }, [t]);
   const [data, setData] = useState<Data | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -41,7 +46,7 @@ export function AdminCommentModeration() {
       const res = await fetch(`/api/admin/comments?${params}`);
       const json = await res.json();
       if (!json.success) {
-        toast(json.error ?? "Yorumlar yüklenemedi", "error");
+        toast(json.error ?? tRef.current("admin.comments.loadFailed"), "error");
         return;
       }
       const incoming = json.data as Data;
@@ -51,7 +56,7 @@ export function AdminCommentModeration() {
           : incoming
       );
     } catch {
-      toast("Yorumlar yüklenemedi", "error");
+      toast(tRef.current("admin.comments.loadFailed"), "error");
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -66,9 +71,10 @@ export function AdminCommentModeration() {
 
   async function remove(comment: AdminCommentItem) {
     const ok = await confirm({
-      title: "Yorumu kaldır",
-      description: `@${comment.user.username} kullanıcısının yorumu yayından kaldırılacak.`,
-      confirmText: "Kaldır",
+      title: t("admin.comments.removeTitle"),
+      description: t("admin.comments.removeBody", { username: comment.user.username }),
+      confirmText: t("common.remove"),
+      cancelText: t("common.cancel"),
       variant: "danger",
     });
     if (!ok) return;
@@ -78,15 +84,15 @@ export function AdminCommentModeration() {
       const res = await fetch(`/api/admin/comments/${comment.id}`, { method: "DELETE" });
       const json = await res.json();
       if (!json.success) {
-        toast(json.error ?? "Yorum kaldırılamadı", "error");
+        toast(json.error ?? t("admin.comments.removeFailed"), "error");
         return;
       }
       setData((prev) =>
         prev ? { ...prev, comments: prev.comments.filter((c) => c.id !== comment.id) } : prev
       );
-      toast("Yorum kaldırıldı", "success");
+      toast(t("admin.comments.removed"), "success");
     } catch {
-      toast("Yorum kaldırılamadı", "error");
+      toast(t("admin.comments.removeFailed"), "error");
     } finally {
       setDeletingId(null);
     }
@@ -95,15 +101,15 @@ export function AdminCommentModeration() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Moderasyon</h1>
+        <h1 className="text-2xl font-bold">{t("admin.comments.title")}</h1>
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-          Seri ve bölüm yorumlarını incele, uygunsuz olanları yayından kaldır.
+          {t("admin.comments.subtitle")}
         </p>
       </div>
 
       {data && (
         <p className="text-xs text-[var(--muted-foreground)]">
-          {data.comments.length} yorum listeleniyor
+          {t("admin.comments.listed", { count: data.comments.length })}
         </p>
       )}
 
@@ -111,11 +117,11 @@ export function AdminCommentModeration() {
         <table className="w-full text-sm min-w-[720px]">
           <thead>
             <tr className="border-b border-[var(--border)] bg-[var(--muted)]">
-              <th className="px-4 py-2.5 text-left font-medium text-[var(--muted-foreground)]">Yorum</th>
-              <th className="px-4 py-2.5 text-left font-medium text-[var(--muted-foreground)]">Yazan</th>
-              <th className="px-4 py-2.5 text-left font-medium text-[var(--muted-foreground)]">Yer</th>
-              <th className="px-4 py-2.5 text-left font-medium text-[var(--muted-foreground)]">Tarih</th>
-              <th className="px-4 py-2.5 text-right font-medium text-[var(--muted-foreground)]">İşlem</th>
+              <th className="px-4 py-2.5 text-left font-medium text-[var(--muted-foreground)]">{t("admin.comments.colComment")}</th>
+              <th className="px-4 py-2.5 text-left font-medium text-[var(--muted-foreground)]">{t("admin.comments.colAuthor")}</th>
+              <th className="px-4 py-2.5 text-left font-medium text-[var(--muted-foreground)]">{t("admin.comments.colPlace")}</th>
+              <th className="px-4 py-2.5 text-left font-medium text-[var(--muted-foreground)]">{t("admin.comments.colDate")}</th>
+              <th className="px-4 py-2.5 text-right font-medium text-[var(--muted-foreground)]">{t("admin.comments.colAction")}</th>
             </tr>
           </thead>
           <tbody>
@@ -131,7 +137,7 @@ export function AdminCommentModeration() {
               <tr>
                 <td colSpan={5} className="px-4 py-10 text-center text-[var(--muted-foreground)]">
                   <MessageSquare className="mx-auto mb-2 h-6 w-6" />
-                  Henüz yorum yok.
+                  {t("admin.comments.empty")}
                 </td>
               </tr>
             ) : (
@@ -150,7 +156,7 @@ export function AdminCommentModeration() {
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[11px] text-[var(--muted-foreground)]">
-                      {comment.episodeId ? "Bölüm" : "Seri"}
+                      {comment.episodeId ? t("admin.comments.episode") : t("admin.comments.series")}
                     </span>
                     <Link
                       href={`/anime/${encodeURIComponent(comment.animeId)}`}
@@ -158,11 +164,11 @@ export function AdminCommentModeration() {
                       className="ml-2 inline-flex items-center gap-1 text-xs hover:text-[var(--primary)]"
                     >
                       <ExternalLink className="h-3 w-3" />
-                      Animeye git
+                      {t("admin.comments.goToAnime")}
                     </Link>
                   </td>
                   <td className="px-4 py-3 whitespace-nowrap text-xs text-[var(--muted-foreground)]">
-                    {formatDate(comment.createdAt)}
+                    {formatDate(comment.createdAt, formatLocale)}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <button
@@ -176,7 +182,7 @@ export function AdminCommentModeration() {
                       ) : (
                         <Trash2 className="h-3.5 w-3.5" />
                       )}
-                      Kaldır
+                      {t("common.remove")}
                     </button>
                   </td>
                 </tr>
@@ -195,7 +201,7 @@ export function AdminCommentModeration() {
             className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm font-medium transition hover:bg-[var(--muted)] disabled:opacity-50"
           >
             {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
-            Daha fazla yorum
+            {t("admin.comments.loadMore")}
           </button>
         </div>
       )}

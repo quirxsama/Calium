@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { UserPlus, UserCheck, UserMinus, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 
 export type FollowStatus = "not_following" | "following" | "requested" | "self";
 
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function FollowButton({ username, initialStatus, isPrivate, onChange, className }: Props) {
+  const t = useT();
   const [status, setStatus] = useState<FollowStatus>(initialStatus);
   const [pending, start] = useTransition();
 
@@ -37,17 +39,17 @@ export function FollowButton({ username, initialStatus, isPrivate, onChange, cla
 
   const config = {
     not_following: {
-      label: isPrivate ? "İstek Gönder" : "Takip Et",
+      label: isPrivate ? t("friends.sendRequest") : t("social.follow"),
       icon: UserPlus,
       classes: "bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90",
     },
     requested: {
-      label: "İstek Gönderildi",
+      label: t("social.followRequested"),
       icon: Clock,
       classes: "bg-[var(--muted)] text-[var(--foreground)] hover:bg-[var(--muted)]/70",
     },
     following: {
-      label: "Takip Ediliyor",
+      label: t("social.following"),
       icon: UserCheck,
       classes: "border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-red-500/50 hover:text-red-500",
     },
@@ -55,7 +57,7 @@ export function FollowButton({ username, initialStatus, isPrivate, onChange, cla
   }[status];
 
   const Icon = config.icon;
-  const hoverLabel = status === "following" ? "Takipten Çık" : status === "requested" ? "İsteği İptal Et" : config.label;
+  const hoverLabel = status === "following" ? t("social.unfollow") : status === "requested" ? t("social.cancelFollowRequest") : config.label;
 
   return (
     <button

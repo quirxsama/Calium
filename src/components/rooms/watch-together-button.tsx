@@ -6,6 +6,7 @@ import { Users2, Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 
 type Props = {
   animeId: string;
@@ -26,6 +27,7 @@ export function WatchTogetherButton({
   className,
 }: Props) {
   const router = useRouter();
+  const t = useT();
   const { user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
@@ -51,7 +53,7 @@ export function WatchTogetherButton({
       if (data.success && data.room) {
         router.push(`/oda/${data.room.id}`);
       } else {
-        toast(data.error ?? "Oda oluşturulamadı.", "error");
+        toast(data.error ?? t("rooms.createFailed"), "error");
       }
     } finally {
       setLoading(false);
@@ -69,7 +71,7 @@ export function WatchTogetherButton({
       )}
     >
       {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Users2 className="h-3.5 w-3.5" />}
-      Arkadaşlarla İzle
+      {t("rooms.watchTogether")}
     </button>
   );
 }

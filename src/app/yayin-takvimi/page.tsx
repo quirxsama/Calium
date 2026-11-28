@@ -6,6 +6,8 @@ import { getCalendar } from "@/lib/anizium/endpoints";
 import { buildBreadcrumbJsonLd, SITE_NAME } from "@/lib/seo";
 import type { CalendarContent, CalendarDay } from "@/lib/anizium/schemas";
 import { isCalendarEpisode } from "@/lib/anizium/calendar";
+import { T } from "@/components/i18n/t";
+import { CalendarDate } from "./calendar-date";
 
 export const dynamic = "force-dynamic";
 
@@ -38,43 +40,20 @@ function startOfTodayInIstanbul() {
   return new Date(`${parts}T00:00:00+03:00`);
 }
 
-function getDayDiff(date: Date) {
-  const today = startOfTodayInIstanbul();
-  const target = new Date(date);
-  target.setUTCHours(0, 0, 0, 0);
-  return Math.round((target.getTime() - today.getTime()) / 86_400_000);
-}
-
-function formatDate(date: Date) {
-  return new Intl.DateTimeFormat("tr-TR", {
-    timeZone: TIME_ZONE,
-    day: "numeric",
-    month: "long",
-    weekday: "long",
-  }).format(date);
-}
-
-function formatRelativeDay(date: Date) {
-  const diff = getDayDiff(date);
-  if (diff === 0) return "Bugün";
-  if (diff === 1) return "Yarın";
-  if (diff > 1) return `${diff} gün sonra`;
-  if (diff === -1) return "Dün";
-  return `${Math.abs(diff)} gün önce`;
-}
-
 function getEpisodeText(item: CalendarContent) {
-  if (!isCalendarEpisode(item)) return "Yaklaşan içerik";
-  const parts = [];
-  if (item.season) parts.push(`${item.season}. sezon`);
-  if (item.episode) parts.push(`${item.episode}. bölüm`);
-  return parts.length > 0 ? parts.join(" · ") : "Yeni bölüm";
+  if (!isCalendarEpisode(item)) return <T k="calendar.upcomingContent" />;
+  return <>
+    {item.season && <T k="calendar.season" vars={{ number: item.season }} />}
+    {item.season && item.episode ? " · " : ""}
+    {item.episode && <T k="calendar.episode" vars={{ number: item.episode }} />}
+    {!item.season && !item.episode && <T k="calendar.newEpisode" />}
+  </>;
 }
 
 function getCategoryText(item: CalendarContent) {
-  if (isCalendarEpisode(item)) return "Sezonluk anime";
-  if (item.category.includes("upcoming_4k")) return "Yaklaşan 4K";
-  return "Takvim";
+  if (isCalendarEpisode(item)) return <T k="calendar.seasonalAnime" />;
+  if (item.category.includes("upcoming_4k")) return <T k="calendar.upcoming4k" />;
+  return <T k="calendar.calendar" />;
 }
 
 function sortContents(contents: CalendarContent[]) {
@@ -121,7 +100,7 @@ function CalendarCard({ item }: { item: CalendarContent }) {
           />
         ) : (
           <div className="flex h-full items-center justify-center text-[10px] text-[var(--muted-foreground)]">
-            Poster yok
+            <T k="calendar.noPoster" />
           </div>
         )}
       </div>
@@ -133,7 +112,7 @@ function CalendarCard({ item }: { item: CalendarContent }) {
           </span>
           {item.revise && (
             <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[10px] text-[var(--muted-foreground)]">
-              Revize
+              <T k="calendar.revised" />
             </span>
           )}
         </div>
@@ -144,7 +123,7 @@ function CalendarCard({ item }: { item: CalendarContent }) {
         {date && (
           <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-[var(--muted-foreground)]">
             <Clock3 className="h-3.5 w-3.5" />
-            {formatRelativeDay(date)}
+            {<CalendarDate timestamp={date.getTime()} relative />}
           </p>
         )}
       </div>
@@ -154,8 +133,8 @@ function CalendarCard({ item }: { item: CalendarContent }) {
 
 function DaySection({ day }: { day: CalendarDay }) {
   const firstDate = day.contents[0] ? toDate(day.contents[0].release_date) : null;
-  const title = firstDate ? formatDate(firstDate) : `${day.day_name ?? "Gün"} · ${day.title}`;
-  const subtitle = firstDate ? formatRelativeDay(firstDate) : day.month_name ?? "Takvim";
+  const title = firstDate ? <CalendarDate timestamp={firstDate.getTime()} /> : <>{day.day_name ?? <T k="calendar.day" />} · {day.title}</>;
+  const subtitle = firstDate ? <CalendarDate timestamp={firstDate.getTime()} relative /> : day.month_name ?? <T k="calendar.calendar" />;
   const airingCount = day.contents.filter((item) => isCalendarEpisode(item)).length;
 
   return (
@@ -168,12 +147,12 @@ function DaySection({ day }: { day: CalendarDay }) {
         <div className="flex flex-wrap gap-2 text-xs text-[var(--muted-foreground)]">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] px-3 py-1">
             <Clapperboard className="h-3.5 w-3.5" />
-            {day.contents.length} içerik
+            <T k="calendar.contentCount" vars={{ count: day.contents.length }} />
           </span>
           {airingCount > 0 && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-3 py-1 text-[var(--primary)]">
               <Radio className="h-3.5 w-3.5" />
-              {airingCount} yeni bölüm
+              <T k="calendar.episodeCount" vars={{ count: airingCount }} />
             </span>
           )}
         </div>
@@ -216,21 +195,21 @@ export default async function YayinTakvimiPage() {
             <div className="max-w-3xl">
               <div className="inline-flex items-center gap-2 rounded-full border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-3 py-1 text-xs font-semibold text-[var(--primary)]">
                 <CalendarDays className="h-4 w-4" />
-                Anime yayın akışı
+                <T k="calendar.airingFeed" />
               </div>
-              <h1 className="mt-4 text-4xl font-black tracking-tight md:text-5xl">Yayın Takvimi</h1>
+              <h1 className="mt-4 text-4xl font-black tracking-tight md:text-5xl"><T k="calendar.title" /></h1>
               <p className="mt-4 text-sm leading-7 text-[var(--muted-foreground)] md:text-base">
-                Hangi gün hangi animenin yeni bölümü geleceğini, sezonluk bölümleri ve yaklaşan içerikleri tek sayfadan takip et.
+                <T k="calendar.subtitle" />
               </p>
             </div>
             <div className="grid grid-cols-2 gap-3 text-sm sm:min-w-[320px]">
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)]/60 p-4">
                 <p className="text-3xl font-black">{days.length}</p>
-                <p className="text-xs text-[var(--muted-foreground)]">Takvim günü</p>
+                <p className="text-xs text-[var(--muted-foreground)]"><T k="calendar.calendarDays" /></p>
               </div>
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)]/60 p-4">
                 <p className="text-3xl font-black">{totalAiring || totalItems}</p>
-                <p className="text-xs text-[var(--muted-foreground)]">Bölüm/içerik</p>
+                <p className="text-xs text-[var(--muted-foreground)]"><T k="calendar.episodesContent" /></p>
               </div>
             </div>
           </div>
@@ -246,7 +225,7 @@ export default async function YayinTakvimiPage() {
                   href={`#${day.id}`}
                   className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-xs font-semibold transition hover:border-[var(--primary)] hover:text-[var(--primary)]"
                 >
-                  {date ? formatRelativeDay(date) : day.title}
+                  {date ? <CalendarDate timestamp={date.getTime()} relative /> : day.title}
                 </a>
               );
             })}
@@ -256,9 +235,9 @@ export default async function YayinTakvimiPage() {
         {days.length === 0 && (
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-10 text-center">
             <Sparkles className="mx-auto h-10 w-10 text-[var(--primary)]" />
-            <h2 className="mt-4 text-xl font-bold">Takvimde gösterilecek içerik yok</h2>
+            <h2 className="mt-4 text-xl font-bold"><T k="calendar.emptyTitle" /></h2>
             <p className="mt-2 text-sm text-[var(--muted-foreground)]">
-              Bugünden itibaren yayınlanacak yeni içerik geldiğinde bu sayfa otomatik güncellenecek.
+              <T k="calendar.emptyHint" />
             </p>
           </div>
         )}

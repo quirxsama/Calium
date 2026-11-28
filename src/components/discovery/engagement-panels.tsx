@@ -8,8 +8,10 @@ import { AniziumImage } from "@/components/anime/anizium-image";
 import { LoaderCircle, PlayCircle, Shuffle } from "lucide-react";
 import { useHistory } from "@/hooks/use-history";
 import { formatDuration } from "@/lib/utils";
+import { useT } from "@/i18n";
 
 export function EngagementPanels() {
+  const t = useT();
   const history = useHistory();
   const router = useRouter();
   const randomRequest = useRef<AbortController | null>(null);
@@ -42,8 +44,8 @@ export function EngagementPanels() {
     } catch (error) {
       if (randomRequest.current === controller) {
         setRandomError(controller.signal.aborted
-          ? "Dizi seçimi zaman aşımına uğradı. Lütfen tekrar dene."
-          : `${error instanceof Error ? error.message : "Rastgele anime dizisi seçilemedi."} Lütfen tekrar dene.`);
+          ? t("home.randomTimeout")
+          : `${error instanceof Error ? error.message : t("home.randomFailed")} ${t("home.retryHint")}`);
       }
     } finally {
       clearTimeout(timeout);
@@ -102,16 +104,16 @@ export function EngagementPanels() {
       <div className="rounded-[28px] border border-[var(--border)] bg-[linear-gradient(135deg,rgba(99,102,241,0.14),rgba(16,185,129,0.06),rgba(15,23,42,0.90))] p-5 shadow-xl md:p-6">
         <div className="flex flex-col justify-between gap-5">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">Senin için</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">{t("home.forYou")}</p>
             <h2 className="mt-2 text-2xl font-black tracking-tight text-white md:text-4xl">
               {continueItem
-                ? `${continueItem.animeName} için kaldığın yerden devam et!`
-                : "İlk bölümü aç, devam kartını burada gör"}
+                ? t("home.resumeTitle", { name: continueItem.animeName })
+                : t("home.resumeEmptyTitle")}
             </h2>
             <p className="mt-3 max-w-2xl text-sm text-white/75 md:text-base">
               {continueItem
-                ? `%${completionRate} tamamlandı. Son oturumun tüm detaylarıyla burada hazır.`
-                : "İzleme geçmişin oluştuğunda son anime posteri ve bölüm bilgileri bu alanda görünecek."}
+                ? t("home.resumeProgress", { percent: completionRate })
+                : t("home.resumeEmptyHint")}
             </p>
 
             <div className="mt-4 max-w-2xl overflow-hidden rounded-2xl border border-white/15 bg-black/30">
@@ -128,16 +130,16 @@ export function EngagementPanels() {
                   <div className="absolute inset-x-0 bottom-0 p-4">
                     <p className="line-clamp-1 text-sm font-bold text-white">{continueItem.animeName}</p>
                     <p className="mt-1 line-clamp-1 text-xs text-white/80">
-                      {continueItem.seasonNumber ? `S${continueItem.seasonNumber} · ` : ""}
-                      {continueItem.episodeNumber ? `B${continueItem.episodeNumber} · ` : ""}
+                      {continueItem.seasonNumber ? `${t("home.seasonShort", { number: continueItem.seasonNumber })} · ` : ""}
+                      {continueItem.episodeNumber ? `${t("home.episodeShort", { number: continueItem.episodeNumber })} · ` : ""}
                       {continueItem.episodeName}
                     </p>
-                    <p className="mt-2 text-[11px] font-medium text-white/70">Bölüm detayları kaydedildi</p>
+                    <p className="mt-2 text-[11px] font-medium text-white/70">{t("home.resumeSaved")}</p>
                   </div>
                 </div>
               ) : (
                 <div className="flex aspect-video w-full items-center justify-center p-4 text-center text-xs text-white/70">
-                  Son izlenen bölüm görseli henüz yok.
+                  {t("home.noThumb")}
                 </div>
               )}
             </div>
@@ -153,7 +155,7 @@ export function EngagementPanels() {
               className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-slate-950 transition hover:scale-[1.01]"
             >
               <PlayCircle className="h-4 w-4" />
-              {continueItem ? "Kaldığın yerden aç" : "İzlemeye başla"}
+              {continueItem ? t("home.resumeOpen") : t("home.startWatching")}
             </Link>
             <button
               type="button"
@@ -164,7 +166,7 @@ export function EngagementPanels() {
               className="inline-flex items-center gap-2 rounded-full border border-white/30 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-wait disabled:opacity-60"
             >
               {randomBusy ? <LoaderCircle aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" /> : <Shuffle aria-hidden="true" className="h-4 w-4" />}
-              {randomBusy ? "Anime dizisi seçiliyor…" : "Rastgele Anime Dizisi"}
+              {randomBusy ? t("home.randomBusy") : t("home.randomAnime")}
             </button>
             {continueItem && (
               <span className="text-xs font-semibold uppercase tracking-[0.16em] text-white/65">
@@ -173,7 +175,7 @@ export function EngagementPanels() {
             )}
           </div>
           <p id="random-anime-status" role="status" aria-live="polite" className="text-sm text-white/75">
-            {randomError ?? (randomBusy ? "Dizi kataloğundan seçiliyor…" : "Ne izleyeceğine karar veremedin mi? Anime dizileri arasından rastgele keşfet. Filmler dahil değildir.")}
+            {randomError ?? (randomBusy ? t("home.randomPicking") : t("home.randomHint"))}
           </p>
         </div>
       </div>

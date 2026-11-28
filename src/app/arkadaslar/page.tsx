@@ -10,6 +10,7 @@ import { usePresenceSubscribe } from "@/lib/realtime/presence";
 import { PresenceDot, activityText } from "@/components/social/presence-dot";
 import { UserSearch } from "@/components/social/user-search";
 import { useToast } from "@/components/ui/toast";
+import { useT } from "@/i18n";
 
 type UserCard = {
   id: string;
@@ -42,15 +43,16 @@ type PublicRoom = {
 
 type Tab = "online" | "friends" | "following" | "followers" | "public_rooms";
 
-const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
-  { id: "online", label: "Çevrimiçi", icon: Circle },
-  { id: "friends", label: "Arkadaşlar", icon: Users },
-  { id: "following", label: "Takip Ediyorum", icon: UserPlus },
-  { id: "followers", label: "Takipçilerim", icon: UserCheck },
-  { id: "public_rooms", label: "Public Odalar", icon: Globe2 },
+const TABS: { id: Tab; labelKey: string; icon: typeof Users }[] = [
+  { id: "online", labelKey: "friends.tabOnline", icon: Circle },
+  { id: "friends", labelKey: "friends.title", icon: Users },
+  { id: "following", labelKey: "friends.tabFollowing", icon: UserPlus },
+  { id: "followers", labelKey: "friends.tabFollowers", icon: UserCheck },
+  { id: "public_rooms", labelKey: "friends.tabPublicRooms", icon: Globe2 },
 ];
 
 export default function FriendsPage() {
+  const t = useT();
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [tab, setTab] = useState<Tab>("friends");
@@ -112,7 +114,7 @@ export default function FriendsPage() {
       if (data.success && data.room?.id) {
         window.location.href = `/oda/${data.room.id}?code=${encodeURIComponent(data.room.code ?? code)}`;
       } else {
-        toast(data.error ?? "Odaya katılamadı.", "error");
+        toast(data.error ?? t("friends.joinRoomError"), "error");
       }
     } finally {
       setJoinLoading(false);
@@ -129,11 +131,11 @@ export default function FriendsPage() {
       });
       const data = await res.json();
       if (!data.success) {
-        toast(data.error ?? "İstek gönderilemedi.", "error");
+        toast(data.error ?? t("friends.requestError"), "error");
       } else if (data.direct) {
         window.location.href = data.roomUrl;
       } else {
-        toast("Katılma isteği gönderildi.", "success");
+        toast(t("friends.requestSent"), "success");
       }
     } finally {
       setRequestingUserId(null);
@@ -151,16 +153,16 @@ export default function FriendsPage() {
         body: JSON.stringify({
           targetUserId: target.id,
           animeId: a.animeId,
-          animeName: a.animeTitle ?? "Bilinmeyen",
+          animeName: a.animeTitle ?? t("friends.unknownAnime"),
           episodeId: a.episodeId,
-          episodeName: a.episode ? `Bölüm ${a.episode}` : null,
+          episodeName: a.episode ? t("friends.episodeWithNumber", { episode: a.episode }) : null,
         }),
       });
       const data = await res.json();
       if (!data.success) {
-        toast(data.error ?? "İstek gönderilemedi.", "error");
+        toast(data.error ?? t("friends.requestError"), "error");
       } else {
-        toast("Çevrimdışı davet gönderildi.", "success");
+        toast(t("friends.offlineInviteSent"), "success");
       }
     } finally {
       setRequestingUserId(null);
@@ -188,12 +190,12 @@ export default function FriendsPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-md px-6 py-16 text-center text-[var(--muted-foreground)]">
-        <p>Arkadaşlarını görmek için giriş yapmalısın.</p>
+        <p>{t("friends.loginRequired")}</p>
         <Link
           href="/giris"
           className="mt-4 inline-block rounded-full bg-[var(--primary)] px-6 py-2 text-sm font-medium text-[var(--primary-foreground)]"
         >
-          Giriş Yap
+          {t("friends.loginCta")}
         </Link>
       </div>
     );
@@ -202,13 +204,13 @@ export default function FriendsPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Sosyal</h1>
+        <h1 className="text-2xl font-bold">{t("nav.social")}</h1>
         <Link
           href="/arkadaslar/istekler"
           className="relative inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-4 py-2 text-sm hover:border-[var(--primary)]/40"
         >
           <Inbox className="h-4 w-4" />
-          İstekler
+          {t("friends.requests")}
           {requestsCount > 0 && (
             <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[var(--primary)] px-1.5 text-[11px] font-semibold text-[var(--primary-foreground)]">
               {requestsCount}
@@ -224,14 +226,14 @@ export default function FriendsPage() {
       <div className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">Kod ile odaya katıl</p>
-            <p className="text-xs text-[var(--muted-foreground)]">Arkadaşının verdiği oda kodunu gir.</p>
+            <p className="text-sm font-medium">{t("friends.joinByCodeTitle")}</p>
+            <p className="text-xs text-[var(--muted-foreground)]">{t("friends.joinByCodeHint")}</p>
           </div>
           <div className="flex w-full gap-2 sm:max-w-sm">
             <input
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-              placeholder="Oda kodu"
+              placeholder={t("friends.roomCodePlaceholder")}
               className="h-10 flex-1 rounded-full border border-[var(--border)] bg-[var(--background)] px-3 text-sm outline-none focus:border-[var(--primary)]"
             />
             <button
@@ -240,20 +242,20 @@ export default function FriendsPage() {
               disabled={joinLoading}
               className="inline-flex h-10 items-center gap-1 rounded-full bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-foreground)] disabled:opacity-60"
             >
-              {joinLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Hash className="h-4 w-4" />} Katıl
+              {joinLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Hash className="h-4 w-4" />} {t("friends.join")}
             </button>
           </div>
         </div>
       </div>
 
       <div className="mb-6 flex gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] p-1">
-        {TABS.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.id;
+        {TABS.map((tabItem) => {
+          const Icon = tabItem.icon;
+          const active = tab === tabItem.id;
           return (
             <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
+              key={tabItem.id}
+              onClick={() => setTab(tabItem.id)}
               className={cn(
                 "flex-1 inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm transition",
                 active
@@ -262,7 +264,7 @@ export default function FriendsPage() {
               )}
             >
               <Icon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t.label}</span>
+              <span className="hidden sm:inline">{t(tabItem.labelKey)}</span>
             </button>
           );
         })}
@@ -276,7 +278,7 @@ export default function FriendsPage() {
         publicRooms.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-16 text-[var(--muted-foreground)]">
             <Globe2 className="h-10 w-10" />
-            <p className="text-sm">Şu an açık public oda yok.</p>
+            <p className="text-sm">{t("friends.emptyPublicRooms")}</p>
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -289,13 +291,13 @@ export default function FriendsPage() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{room.animeName}</p>
-                    <p className="truncate text-xs text-[var(--muted-foreground)]">{room.episodeName || "Bölüm bilgisi yok"}</p>
+                    <p className="truncate text-xs text-[var(--muted-foreground)]">{room.episodeName || t("friends.noEpisodeInfo")}</p>
                   </div>
-                  <span className="rounded-full bg-[var(--primary)]/10 px-2 py-1 text-[11px] text-[var(--primary)]">{room._count.members} kişi</span>
+                  <span className="rounded-full bg-[var(--primary)]/10 px-2 py-1 text-[11px] text-[var(--primary)]">{t("friends.peopleCount", { count: room._count.members })}</span>
                 </div>
                 <div className="mt-3 flex items-center justify-between text-xs text-[var(--muted-foreground)]">
                   <span>@{room.host.username}</span>
-                  <span>Kod: {room.code}</span>
+                  <span>{t("friends.codeLabel", { code: room.code })}</span>
                 </div>
               </Link>
             ))}
@@ -306,12 +308,12 @@ export default function FriendsPage() {
           <Users className="h-10 w-10" />
           <p className="text-sm">
             {tab === "online"
-              ? "Şu an çevrimiçi arkadaş yok."
+              ? t("friends.emptyOnline")
               : tab === "friends"
-              ? "Henüz karşılıklı takipleştiğin kimse yok."
+              ? t("friends.emptyFriends")
               : tab === "following"
-              ? "Henüz kimseyi takip etmiyorsun."
-              : "Henüz takipçin yok."}
+              ? t("friends.emptyFollowing")
+              : t("friends.emptyFollowers")}
           </p>
         </div>
       ) : (
@@ -320,7 +322,7 @@ export default function FriendsPage() {
             const initials = (u.displayName || u.username).slice(0, 2).toUpperCase();
             const p = presence.get(u.id);
             const status = p?.status ?? "offline";
-            const activity = activityText(p?.activity ?? null);
+            const activity = activityText(p?.activity ?? null, t);
             return (
               <div
                 key={u.id}
@@ -371,7 +373,7 @@ export default function FriendsPage() {
                       disabled={requestingUserId === p.activity.roomId}
                       className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--border)] px-3 text-xs hover:bg-[var(--muted)] disabled:opacity-60"
                     >
-                      {requestingUserId === p.activity.roomId ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <DoorOpen className="h-3.5 w-3.5" />} Odaya Katıl
+                      {requestingUserId === p.activity.roomId ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <DoorOpen className="h-3.5 w-3.5" />} {t("friends.joinRoom")}
                     </button>
                   )}
                   {!p?.activity?.roomId &&
@@ -386,7 +388,7 @@ export default function FriendsPage() {
                       disabled={requestingUserId === u.id}
                       className="inline-flex h-9 items-center gap-1 rounded-full border border-[var(--primary)]/40 bg-[var(--primary)]/10 px-3 text-xs text-[var(--primary)] disabled:opacity-60"
                     >
-                      {requestingUserId === u.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} İstek Gönder
+                      {requestingUserId === u.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} {t("friends.sendRequest")}
                     </button>
                   )}
                 </div>

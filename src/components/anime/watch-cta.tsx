@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Play } from "lucide-react";
 import { useHistory } from "@/hooks/use-history";
 import { isEpisodeFinished } from "@/lib/storage/history";
+import { useT } from "@/i18n";
 
 type Props = {
   animeId: string;
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export function WatchCta({ animeId, firstEpisodeId, isMovie = false, latestEpisodeId }: Props) {
+  const t = useT();
   const historyEntry = useHistory().find((entry) => entry.animeId === animeId);
   const canWatch = Boolean(firstEpisodeId || isMovie);
 
@@ -34,12 +36,12 @@ export function WatchCta({ animeId, firstEpisodeId, isMovie = false, latestEpiso
     : firstEpisodeId ?? "film";
 
   const label = hasUnfinishedProgress
-    ? "Kaldığın Yerden Devam Et"
+    ? t("watch.cta.resume")
     : hasNewEpisode
-    ? "Yeni Bölümü İzle"
+    ? t("watch.cta.newEpisode")
     : isMovie && !firstEpisodeId
-      ? "Filmi İzle"
-      : "İlk Bölümü İzle";
+      ? t("watch.cta.movie")
+      : t("watch.cta.firstEpisode");
 
   return (
     <Link

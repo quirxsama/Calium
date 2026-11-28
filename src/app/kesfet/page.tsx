@@ -8,14 +8,16 @@ import { Pagination } from "@/components/ui/pagination";
 import { GENRES } from "@/lib/anizium/constants";
 import { Suspense } from "react";
 import { GenreDropdown } from "@/components/discovery/genre-dropdown";
+import { T } from "@/components/i18n/t";
+import { genreKey } from "@/i18n";
 
 export const revalidate = 1800;
 
-const KIND_LABELS: Record<CatalogKind, string> = {
-  series: "Seriler",
-  movie: "Filmler",
-  trdub: "Türkçe Dublaj",
-  genre: "Tür",
+const KIND_LABEL_KEYS: Record<CatalogKind, string> = {
+  series: "discover.kindSeries",
+  movie: "discover.kindMovie",
+  trdub: "discover.kindTrDub",
+  genre: "discover.kindGenre",
 };
 
 type SP = { kind?: string; id?: string; page?: string; year?: string };
@@ -46,12 +48,14 @@ export default async function KesfetPage({
     <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
       <header className="mb-6">
         <h1 className="text-3xl md:text-4xl font-black tracking-tight">
-          {kind === "genre" && activeGenre
-            ? `Tür: ${activeGenre.name}`
-            : "Keşfet"}
+          {kind === "genre" && activeGenre ? (
+            <T k="discover.genreTitle" vars={{ genre: genreKey(activeGenre.slug) }} varKeys={["genre"]} />
+          ) : (
+            <T k="discover.title" />
+          )}
         </h1>
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-          Binlerce anime, film ve 4K içerik arasında gezin.
+          <T k="discover.subtitle" />
         </p>
       </header>
 
@@ -66,7 +70,7 @@ export default async function KesfetPage({
                 : "border-[var(--border)] bg-[var(--card)] hover:bg-[var(--muted)]"
             }`}
           >
-            {KIND_LABELS[k]}
+            <T k={KIND_LABEL_KEYS[k]} />
           </Link>
         ))}
         <div className="mx-2 h-6 w-px bg-[var(--border)]" />

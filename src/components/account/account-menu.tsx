@@ -6,8 +6,10 @@ import Image from "next/image";
 import { useAuth } from "@/lib/auth/context";
 import { User, Settings, List, LogOut, LogIn, UserPlus, Smartphone, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 
 export function AccountMenu() {
+  const t = useT();
   const { user, loading, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -36,15 +38,15 @@ export function AccountMenu() {
           className="hidden sm:inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 py-2 text-sm text-[var(--foreground)] transition hover:bg-[var(--muted)]"
         >
           <LogIn className="h-4 w-4" />
-          Giriş
+          {t("nav.login")}
         </Link>
         <Link
           href="/kayit"
           className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--primary)] px-3.5 py-2 text-sm font-medium text-[var(--primary-foreground)] transition hover:opacity-90"
         >
           <UserPlus className="h-4 w-4" />
-          <span className="hidden sm:inline">Kayıt Ol</span>
-          <span className="sm:hidden">Kayıt</span>
+          <span className="hidden sm:inline">{t("nav.register")}</span>
+          <span className="sm:hidden">{t("nav.registerShort")}</span>
         </Link>
       </div>
     );
@@ -57,7 +59,7 @@ export function AccountMenu() {
       <button
         onClick={() => setOpen((v) => !v)}
         className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[var(--border)] bg-[var(--card)] transition hover:ring-2 hover:ring-[var(--primary)]/30"
-        aria-label="Hesap menüsü"
+        aria-label={t("nav.accountMenu")}
       >
         {user.avatarUrl ? (
           <Image
@@ -83,12 +85,12 @@ export function AccountMenu() {
 
           <div className="py-1">
             {user.role === "admin" && (
-              <MenuLink href="/admin" icon={Shield} label="Admin Paneli" onClick={() => setOpen(false)} />
+              <MenuLink href="/admin" icon={Shield} label={t("nav.adminPanel")} onClick={() => setOpen(false)} />
             )}
-            <MenuLink href={`/profil/${user.username}`} icon={User} label="Profilim" onClick={() => setOpen(false)} />
-            <MenuLink href="/listelerim" icon={List} label="Listelerim" onClick={() => setOpen(false)} />
-            <MenuLink href="/ayarlar" icon={Settings} label="Ayarlar" onClick={() => setOpen(false)} />
-            <MenuLink href="/indir" icon={Smartphone} label="Mobil APK İndir" onClick={() => setOpen(false)} />
+            <MenuLink href={`/profil/${user.username}`} icon={User} label={t("nav.profile")} onClick={() => setOpen(false)} />
+            <MenuLink href="/listelerim" icon={List} label={t("nav.lists")} onClick={() => setOpen(false)} />
+            <MenuLink href="/ayarlar" icon={Settings} label={t("nav.settings")} onClick={() => setOpen(false)} />
+            <MenuLink href="/indir" icon={Smartphone} label={t("nav.downloadApk")} onClick={() => setOpen(false)} />
           </div>
 
           <div className="border-t border-[var(--border)] py-1">
@@ -100,7 +102,7 @@ export function AccountMenu() {
               className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-red-400 transition hover:bg-[var(--muted)]"
             >
               <LogOut className="h-4 w-4" />
-              Çıkış Yap
+              {t("nav.logout")}
             </button>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { User } from "lucide-react";
 import type { TMDBCast } from "@/lib/anizium/schemas";
+import { useT } from "@/i18n";
 
 function CastCard({ person }: { person: TMDBCast }) {
   const imgSrc = person.profile_path
@@ -44,7 +45,9 @@ type Props = {
   title?: string;
 };
 
-export function CastSection({ cast, title = "Seslendirme Kadrosu" }: Props) {
+export function CastSection({ cast, title }: Props) {
+  const t = useT();
+  const heading = title ?? t("animePage.castTitle");
   const [showAll, setShowAll] = useState(false);
   if (!cast || cast.length === 0) return null;
 
@@ -53,13 +56,13 @@ export function CastSection({ cast, title = "Seslendirme Kadrosu" }: Props) {
   return (
     <section className="mt-10">
       <div className="mb-4 flex items-end justify-between gap-3">
-        <h2 className="text-lg font-bold tracking-tight md:text-2xl">{title}</h2>
+        <h2 className="text-lg font-bold tracking-tight md:text-2xl">{heading}</h2>
         {cast.length > 10 && (
           <button
             onClick={() => setShowAll((v) => !v)}
             className="text-xs font-medium text-[var(--muted-foreground)] transition hover:text-[var(--foreground)]"
           >
-            {showAll ? "Daha Az Göster" : "Tümünü Gör"}
+            {showAll ? t("animePage.showLess") : t("common.seeAll")}
           </button>
         )}
       </div>

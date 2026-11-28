@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n";
 import {
   DefaultMenuRadioGroup,
   DefaultMenuSection,
@@ -17,9 +18,10 @@ export function QualityMenuItem({
   onChange: (value: string) => void;
   disabled?: boolean;
 }) {
+  const t = useT();
   if (options.length <= 1 || disabled) return null;
   return (
-    <DefaultMenuSection label="Kalite">
+    <DefaultMenuSection label={t("watch.quality")}>
       <DefaultMenuRadioGroup value={value} options={options} onChange={onChange} />
     </DefaultMenuSection>
   );
@@ -36,9 +38,10 @@ export function AudioTrackMenuItem({
   onChange: (value: string) => void;
   disabled?: boolean;
 }) {
+  const t = useT();
   if (options.length <= 1 || disabled) return null;
   return (
-    <DefaultMenuSection label="Ses / Dublaj">
+    <DefaultMenuSection label={t("watch.audioDub")}>
       <DefaultMenuRadioGroup value={value} options={options} onChange={onChange} />
     </DefaultMenuSection>
   );

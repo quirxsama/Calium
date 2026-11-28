@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/i18n";
 
 import React, { useState } from "react";
 import { Music, X } from "lucide-react";
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export function IntroSongBadge({ song, visible, isFadingOut = false }: Props) {
+  const t = useT();
   const [dismissed, setDismissed] = useState(false);
 
   if (!song || dismissed) return null;
@@ -31,7 +33,7 @@ export function IntroSongBadge({ song, visible, isFadingOut = false }: Props) {
           : "translate-y-2 opacity-0 pointer-events-none"
       )}
       role="region"
-      aria-label="İntro Şarkı Bilgisi"
+      aria-label={t("watch.introSongInfo")}
     >
       {/* Kapak Görseli */}
       <div className="relative h-11 w-11 flex-shrink-0 overflow-hidden rounded-lg bg-neutral-800 shadow-md sm:h-12 sm:w-12">
@@ -56,11 +58,11 @@ export function IntroSongBadge({ song, visible, isFadingOut = false }: Props) {
         target="_blank"
         rel="noopener noreferrer"
         className="group min-w-0 flex-1 cursor-pointer focus:outline-none"
-        title="Spotify'da Dinle"
+        title={t("watch.listenOnSpotify")}
       >
         <div className="flex items-center gap-1.5 text-[10px] font-medium text-[#1DB954] sm:text-[11px]">
           <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#1DB954]" />
-          <span>İntro Şarkısı</span>
+          <span>{t("watch.introSong")}</span>
         </div>
         <p className="truncate text-xs font-semibold text-white transition-colors group-hover:text-[#1DB954] sm:text-sm">
           {song.title}
@@ -76,8 +78,8 @@ export function IntroSongBadge({ song, visible, isFadingOut = false }: Props) {
         target="_blank"
         rel="noopener noreferrer"
         className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[#1DB954]/15 text-[#1DB954] transition-transform hover:scale-110 hover:bg-[#1DB954] hover:text-black focus:outline-none"
-        aria-label="Spotify'da Dinle"
-        title="Spotify'da Dinle"
+        aria-label={t("watch.listenOnSpotify")}
+        title={t("watch.listenOnSpotify")}
       >
         <SpotifyIcon className="h-4 w-4" />
       </a>
@@ -90,8 +92,8 @@ export function IntroSongBadge({ song, visible, isFadingOut = false }: Props) {
           setDismissed(true);
         }}
         className="text-neutral-400 hover:text-white p-0.5 rounded transition-colors"
-        aria-label="Gizle"
-        title="Gizle"
+        aria-label={t("watch.hide")}
+        title={t("watch.hide")}
       >
         <X className="h-3.5 w-3.5" />
       </button>

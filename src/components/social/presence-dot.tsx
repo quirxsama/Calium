@@ -2,6 +2,7 @@
 
 import type { PresenceStatus } from "@/lib/realtime/presence";
 import { cn } from "@/lib/utils";
+import { useT, type TFunction } from "@/i18n";
 
 const COLOR: Record<PresenceStatus, string> = {
   online: "bg-emerald-500",
@@ -12,11 +13,11 @@ const COLOR: Record<PresenceStatus, string> = {
 };
 
 const LABEL: Record<PresenceStatus, string> = {
-  online: "Çevrimiçi",
-  away: "Uzakta",
-  dnd: "Rahatsız Etmeyin",
-  invisible: "Çevrimdışı görün",
-  offline: "Çevrimdışı",
+  online: "social.online",
+  away: "social.away",
+  dnd: "social.dnd",
+  invisible: "social.invisible",
+  offline: "social.offline",
 };
 
 export function PresenceDot({
@@ -28,10 +29,11 @@ export function PresenceDot({
   className?: string;
   withRing?: boolean;
 }) {
+  const t = useT();
   return (
     <span
-      aria-label={LABEL[status]}
-      title={LABEL[status]}
+      aria-label={t(LABEL[status])}
+      title={t(LABEL[status])}
       className={cn(
         "inline-block h-3 w-3 rounded-full",
         COLOR[status],
@@ -47,14 +49,14 @@ export function activityText(a: {
   animeTitle?: string | null;
   episode?: number | null;
   roomId?: string | null;
-} | null): string | null {
+} | null, t: TFunction): string | null {
   if (!a) return null;
   if (a.kind === "in_room" && a.animeTitle) {
-    return a.episode ? `Odada: ${a.animeTitle} — Bölüm ${a.episode}` : `Odada: ${a.animeTitle}`;
+    return a.episode ? t("social.roomEpisode", { anime: a.animeTitle, episode: a.episode }) : t("social.roomAnime", { anime: a.animeTitle });
   }
   if (a.kind === "watching" && a.animeTitle) {
-    return a.episode ? `${a.animeTitle} — Bölüm ${a.episode}` : a.animeTitle;
+    return a.episode ? t("social.watchingEpisode", { anime: a.animeTitle, episode: a.episode }) : a.animeTitle;
   }
-  if (a.kind === "in_room") return "Bir odada izliyor";
+  if (a.kind === "in_room") return t("social.watchingInRoom");
   return null;
 }

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { Search, Plus, Check, Loader2, X } from "lucide-react";
 import { AniziumImage } from "@/components/anime/anizium-image";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 
 interface AnimeResult {
   ID: string;
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function AddAnimeSearch({ listId, existingAnimeIds, onAdded, onClose }: Props) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<AnimeResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -91,14 +93,14 @@ export function AddAnimeSearch({ listId, existingAnimeIds, onAdded, onClose }: P
           ref={inputRef}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Anime ara…"
+          placeholder={t("lists.searchPlaceholder")}
           className="flex-1 bg-transparent text-sm outline-none placeholder:text-[var(--muted-foreground)]"
         />
         {searching && <Loader2 className="h-4 w-4 animate-spin text-[var(--muted-foreground)]" />}
         <button
           onClick={onClose}
           className="rounded-lg p-1 text-[var(--muted-foreground)] transition hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
-          aria-label="Kapat"
+          aria-label={t("common.close")}
         >
           <X className="h-4 w-4" />
         </button>
@@ -108,7 +110,7 @@ export function AddAnimeSearch({ listId, existingAnimeIds, onAdded, onClose }: P
       <div className="max-h-80 overflow-y-auto">
         {query.trim().length >= 2 && results.length === 0 && !searching && (
           <p className="px-4 py-6 text-center text-sm text-[var(--muted-foreground)]">
-            Sonuç bulunamadı.
+            {t("common.empty")}
           </p>
         )}
 
@@ -150,7 +152,7 @@ export function AddAnimeSearch({ listId, existingAnimeIds, onAdded, onClose }: P
                     ? "bg-[var(--primary)]/10 text-[var(--primary)]"
                     : "border border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
                 )}
-                aria-label={isAdded ? "Eklendi" : "Ekle"}
+                aria-label={isAdded ? t("lists.added") : t("lists.add")}
               >
                 {isLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />

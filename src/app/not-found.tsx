@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Home, Search } from "lucide-react";
+import { T } from "@/components/i18n/t";
 
 export const metadata = {
   title: "404 — Sayfa Bulunamadı",
@@ -19,7 +20,7 @@ export default function NotFoundPage() {
       <div className="mb-6 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xl">
         <Image
           src="https://media.tenor.com/WBxnJ2ae_sgAAAAi/nanami-chia-lonely-lonely-i-guess-i%27m-lonely.gif"
-          alt="Dans eden anime kızı"
+          alt="Dancing anime girl"
           width={320}
           height={240}
           className="block"
@@ -29,11 +30,10 @@ export default function NotFoundPage() {
       </div>
 
       <h2 className="mb-2 text-xl font-semibold text-[var(--foreground)]">
-        Burası sessiz… çok sessiz.
+        <T k="errors.notFoundHeading" />
       </h2>
       <p className="mb-8 max-w-md text-sm text-[var(--muted-foreground)]">
-        Aradığın sayfa taşınmış, silinmiş ya da hiç var olmamış olabilir.
-        Dans eden anime kızıyla baş başa kaldın.
+        <T k="errors.notFoundBody" />
       </p>
 
       <div className="flex flex-wrap items-center justify-center gap-3">
@@ -42,14 +42,14 @@ export default function NotFoundPage() {
           className="inline-flex items-center gap-2 rounded-full bg-[var(--primary)] px-6 py-2.5 text-sm font-semibold text-[var(--primary-foreground)] shadow-lg transition hover:brightness-110"
         >
           <Home className="h-4 w-4" />
-          Ana Sayfa
+          <T k="errors.goHome" />
         </Link>
         <Link
           href="/arama"
           className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-6 py-2.5 text-sm font-medium text-[var(--foreground)] transition hover:bg-[var(--muted)]"
         >
           <Search className="h-4 w-4" />
-          Anime Ara
+          <T k="errors.searchAnime" />
         </Link>
       </div>
     </div>

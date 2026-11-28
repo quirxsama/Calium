@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Search, Loader2, Lock, X } from "lucide-react";
 import { FollowButton, type FollowStatus } from "@/components/social/follow-button";
+import { useT } from "@/i18n";
 
 type UserResult = {
   id: string;
@@ -16,6 +17,7 @@ type UserResult = {
 };
 
 export function UserSearch() {
+  const t = useT();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<UserResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -69,9 +71,9 @@ export function UserSearch() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => setOpen(true)}
-          placeholder="Kullanıcı ara (@kullaniciadi veya isim)…"
+          placeholder={t("social.searchPlaceholder")}
           className="w-full h-11 rounded-full border border-[var(--border)] bg-[var(--card)] pl-10 pr-10 text-sm outline-none transition focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/30"
-          aria-label="Kullanıcı ara"
+          aria-label={t("social.searchUsers")}
         />
         {q && (
           <button
@@ -80,7 +82,7 @@ export function UserSearch() {
               setQ("");
               setResults([]);
             }}
-            aria-label="Temizle"
+            aria-label={t("social.clear")}
             className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
           >
             <X className="h-4 w-4" />
@@ -95,7 +97,7 @@ export function UserSearch() {
               <Loader2 className="h-5 w-5 animate-spin" />
             </div>
           ) : results.length === 0 ? (
-            <p className="p-6 text-center text-xs text-[var(--muted-foreground)]">Sonuç yok.</p>
+            <p className="p-6 text-center text-xs text-[var(--muted-foreground)]">{t("social.noResults")}</p>
           ) : (
             <ul className="divide-y divide-[var(--border)]">
               {results.map((u) => (

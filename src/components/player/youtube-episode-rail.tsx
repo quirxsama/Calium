@@ -6,6 +6,7 @@ import { Play, Sparkles } from "lucide-react";
 import { AniziumImage } from "@/components/anime/anizium-image";
 import type { EpisodeData } from "@/lib/anizium/schemas";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n";
 
 interface Props {
   animeId: string;
@@ -23,6 +24,7 @@ export function YouTubeEpisodeRail({
   activeEpisodeId,
   seasonName,
 }: Props) {
+  const t = useT();
   const activeRef = useRef<HTMLAnchorElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -42,14 +44,14 @@ export function YouTubeEpisodeRail({
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <h3 className="text-base font-bold text-[var(--foreground)] md:text-lg">
-            {seasonName ?? "Bölümler"}
+            {seasonName ?? t("watch.episodes")}
           </h3>
           <span className="rounded-full bg-[var(--muted)] px-2.5 py-0.5 text-xs font-semibold text-[var(--muted-foreground)]">
-            {episodes.length} bölüm
+            {t("watch.episodeCount", { count: episodes.length })}
           </span>
         </div>
         <p className="text-xs text-[var(--muted-foreground)] hidden sm:block">
-          Kaydırarak diğer bölümlere geç
+          {t("watch.scrollHint")}
         </p>
       </div>
 
@@ -91,7 +93,7 @@ export function YouTubeEpisodeRail({
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-xs text-[var(--muted-foreground)]">
-                    Görsel yok
+                    {t("watch.noImage")}
                   </div>
                 )}
 
@@ -105,7 +107,9 @@ export function YouTubeEpisodeRail({
                         : "bg-black/75 text-white"
                     )}
                   >
-                    {epNumber != null ? `Bölüm ${epNumber}` : "Bölüm"}
+                    {epNumber != null
+                      ? t("watch.episodeLabel", { number: epNumber })
+                      : t("watch.episodeShort")}
                   </span>
                 </div>
 
@@ -113,7 +117,7 @@ export function YouTubeEpisodeRail({
                 {isActive && (
                   <div className="absolute right-2 top-2 z-10 flex items-center gap-1 rounded-lg bg-[var(--primary)] px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
                     <Sparkles className="h-3 w-3" />
-                    <span>Oynatılıyor</span>
+                    <span>{t("watch.nowPlaying")}</span>
                   </div>
                 )}
 
