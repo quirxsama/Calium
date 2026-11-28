@@ -15,7 +15,9 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT || 22 }}
+          script_stop: true
           script: |
+            set -eu
             cd /root/Calium
 
             # Pull latest code
@@ -30,11 +32,62 @@ jobs:
             # Push database changes
             /usr/bin/npx prisma db push
 
-            # Build
-            /usr/bin/npm run build
+            # The home page is prerendered against the local Anizium proxy.
+            # Make sure it is reachable before `next build` needs it.
+            proxy_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:3002/ || true)"
+            if [ "$proxy_code" = "000" ]; then
+              pm2 restart anizium-proxy --update-env || pm2 start /opt/proxy/ecosystem.config.cjs
+            fi
+            for _ in $(seq 1 30); do
+              proxy_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:3002/ || true)"
+              [ "$proxy_code" != "000" ] && break
+              sleep 1
+            done
+            if [ "$proxy_code" = "000" ]; then
+              echo "anizium-proxy is not reachable on 127.0.0.1:3002" >&2
+              exit 1
+            fi
 
-            # Restart app via PM2
-            pm2 restart calium --update-env
+            # Keep the current build so a failed build can be rolled back.
+            rm -rf .next.deploy-prev
+            if [ -d .next ]; then
+              cp -a .next .next.deploy-prev
+            fi
+
+            # Build
+            if ! /usr/bin/npm run build; then
+              echo "Build failed; restoring the previous .next" >&2
+              rm -rf .next
+              if [ -d .next.deploy-prev ]; then
+                mv .next.deploy-prev .next
+              fi
+              pm2 restart calium --update-env || true
+              exit 1
+            fi
+
+            # Restart app via PM2 (start it if it is not registered yet)
+            pm2 restart calium --update-env || pm2 start server.mjs --name calium
+
+            # Wait until the app answers before declaring the deploy successful
+            app_code=""
+            for _ in $(seq 1 30); do
+              app_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:3001/ || true)"
+              [ "$app_code" = "200" ] && break
+              sleep 1
+            done
+            if [ "$app_code" != "200" ]; then
+              echo "calium did not become healthy on 127.0.0.1:3001 (last status: $app_code)" >&2
+              if [ -d .next.deploy-prev ]; then
+                echo "Restoring the previous .next and restarting calium" >&2
+                rm -rf .next
+                mv .next.deploy-prev .next
+                pm2 restart calium --update-env || true
+              fi
+              exit 1
+            fi
+
+            # The new build is healthy; the rollback copy is no longer needed.
+            rm -rf .next.deploy-prev
 
             # Save PM2 process list (auto-restart on reboot)
             pm2 save
