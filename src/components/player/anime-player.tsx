@@ -49,9 +49,10 @@ import { bindSpaceSpeedBoost } from "./space-speed-boost";
 
 const AUDIO_STORAGE_KEY = "anizium-audio-track";
 const VOLUME_STORAGE_KEY = "anizium-player-volume";
-const MAX_STREAM_RETRIES = 3;
-const STREAM_STALL_TIMEOUT_MS = 15_000;
-const STREAM_RETRY_DELAYS_MS = [1_000, 3_000, 8_000] as const;
+const MAX_STREAM_RETRIES = 4;
+const STREAM_STALL_TIMEOUT_MS = 30_000;
+const STREAM_STALL_CHECK_MS = 4_000;
+const STREAM_RETRY_DELAYS_MS = [1_000, 3_000, 6_000, 10_000] as const;
 const HEALTHY_PLAYBACK_RESET_MS = 30_000;
 
 type Props = {
@@ -252,6 +253,7 @@ export function AnimePlayer({
   const introSongFadeTimerRef = useRef<number | null>(null);
   const retryTimerRef = useRef<number | null>(null);
   const stallTimerRef = useRef<number | null>(null);
+  const stallSampleRef = useRef<{ time: number; buffered: number; at: number } | null>(null);
   const healthyTimerRef = useRef<number | null>(null);
   const retryCountRef = useRef(0);
   const startCutRef = useRef<{ from: number; to: number } | null>(null);
@@ -278,9 +280,10 @@ export function AnimePlayer({
 
   const clearStallTimer = useCallback(() => {
     if (stallTimerRef.current !== null) {
-      window.clearTimeout(stallTimerRef.current);
+      window.clearInterval(stallTimerRef.current);
       stallTimerRef.current = null;
     }
+    stallSampleRef.current = null;
   }, []);
 
   const clearHealthyTimer = useCallback(() => {
@@ -512,20 +515,13 @@ export function AnimePlayer({
     startCutRef.current = null;
     const url = active?.url;
     if (!url || !/\.(mp4|m4v|webm)(?:[?#]|$)/i.test(url)) return;
-    const controller = new AbortController();
-    fetch(`/api/anizium/start-cut?url=${encodeURIComponent(url)}&v=3`, {
-      signal: controller.signal,
-      cache: "no-store",
-    })
+    let cancelled = false;
+    fetch(`/api/anizium/start-cut?url=${encodeURIComponent(url)}&v=3`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        const cut = data?.cut as { from?: unknown; to?: unknown } | null | undefined;
-        if (
-          !controller.signal.aborted &&
-          typeof cut?.from === "number" &&
-          typeof cut?.to === "number" &&
-          cut.to > cut.from
-        ) {
+        if (cancelled) return;
+        const cut = data?.cut;
+        if (cut && Number.isFinite(cut.from) && Number.isFinite(cut.to) && cut.to > cut.from) {
           startCutRef.current = { from: cut.from, to: cut.to };
           // The cut can arrive while the player is paused (or already past the
           // gap): resolve immediately instead of waiting for a time update.
@@ -533,7 +529,9 @@ export function AnimePlayer({
         }
       })
       .catch(() => {});
-    return () => controller.abort();
+    return () => {
+      cancelled = true;
+    };
     // `resolveStartupSeek` only reads refs, so it must not re-run this fetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.url]);
@@ -855,17 +853,61 @@ export function AnimePlayer({
     }, delay);
   }
 
+  function bufferedEndOf(p: NonNullable<typeof playerRef.current>) {
+    try {
+      const ranges = p.state.buffered;
+      if (ranges && ranges.length > 0) return ranges.end(ranges.length - 1);
+    } catch {}
+    return 0;
+  }
+
   function armStallTimer() {
     if (retryTimerRef.current !== null || streamError) return;
     const p = playerRef.current;
     if (!p || p.paused) return;
     if (stallTimerRef.current !== null) return;
     clearHealthyTimer();
-    stallTimerRef.current = window.setTimeout(() => {
-      stallTimerRef.current = null;
-      if (playerRef.current?.paused) return;
-      handleStreamFailure();
-    }, STREAM_STALL_TIMEOUT_MS);
+
+    stallSampleRef.current = {
+      time: p.currentTime,
+      buffered: bufferedEndOf(p),
+      at: Date.now(),
+    };
+
+    // Progress-aware stall detection: a slow stream that keeps buffering is not
+    // a stall. Only fail when currentTime and buffered end both stop moving for
+    // the whole timeout window.
+    stallTimerRef.current = window.setInterval(() => {
+      const player = playerRef.current;
+      if (!player) {
+        clearStallTimer();
+        return;
+      }
+      if (player.paused) {
+        stallSampleRef.current = null;
+        return;
+      }
+
+      const now = Date.now();
+      const time = player.currentTime;
+      const buffered = bufferedEndOf(player);
+      const sample = stallSampleRef.current;
+
+      if (!sample) {
+        stallSampleRef.current = { time, buffered, at: now };
+        return;
+      }
+
+      if (time > sample.time + 0.05 || buffered > sample.buffered + 0.05) {
+        stallSampleRef.current = { time, buffered, at: now };
+        return;
+      }
+
+      if (now - sample.at >= STREAM_STALL_TIMEOUT_MS) {
+        clearStallTimer();
+        handleStreamFailure();
+      }
+    }, STREAM_STALL_CHECK_MS);
   }
 
   function onPlaying() {
