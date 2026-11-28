@@ -17,6 +17,7 @@ import {
   MediaProvider,
   Poster,
   Track,
+  type MediaErrorDetail,
   type MediaPlayerInstance,
   type MediaTimeUpdateEventDetail,
 } from "@vidstack/react";
@@ -47,6 +48,11 @@ import { bindSpaceSpeedBoost } from "./space-speed-boost";
 
 const AUDIO_STORAGE_KEY = "anizium-audio-track";
 const VOLUME_STORAGE_KEY = "anizium-player-volume";
+const MAX_STREAM_RETRIES = 4;
+const STREAM_STALL_TIMEOUT_MS = 30_000;
+const STREAM_STALL_CHECK_MS = 4_000;
+const STREAM_RETRY_DELAYS_MS = [1_000, 3_000, 6_000, 10_000] as const;
+const HEALTHY_PLAYBACK_RESET_MS = 30_000;
 
 type Props = {
   groups: SourceGroup[];
@@ -162,6 +168,15 @@ function detectType(link: string, type?: string | null): MediaType {
   return "video/mp4";
 }
 
+function withRetryParam(url: string, nonce: number): string {
+  if (nonce <= 0) return url;
+  const hashIdx = url.indexOf("#");
+  const base = hashIdx >= 0 ? url.slice(0, hashIdx) : url;
+  const hash = hashIdx >= 0 ? url.slice(hashIdx) : "";
+  const separator = base.includes("?") ? "&" : "?";
+  return `${base}${separator}_r=${nonce}${hash}`;
+}
+
 function attemptPlayerPlay(player: MediaPlayerInstance) {
   const playerLike = player as unknown as { play?: () => Promise<void> | void; muted?: boolean };
 
@@ -221,6 +236,48 @@ export function AnimePlayer({
   const introTimerRef = useRef<number | null>(null);
   const introStartRef = useRef<number | null>(null);
   const introSongFadeTimerRef = useRef<number | null>(null);
+  const retryTimerRef = useRef<number | null>(null);
+  const stallTimerRef = useRef<number | null>(null);
+  const stallSampleRef = useRef<{ time: number; buffered: number; at: number } | null>(null);
+  const healthyTimerRef = useRef<number | null>(null);
+  const retryCountRef = useRef(0);
+  const startCutRef = useRef<{ from: number; to: number } | null>(null);
+  // One startup-seek resolver owns every currentTime write made for a resume
+  // point or the Anizium bumper gap. The generation counter makes the "skip
+  // once per source load" rule explicit, so retries never seek in a loop.
+  const startupSeekGenRef = useRef(0);
+  const startupSeekTargetRef = useRef<number | null>(null);
+  const startupSettledRef = useRef(false);
+  const startupCutAppliedGenRef = useRef(-1);
+  const lastSeekTargetRef = useRef<number | null>(null);
+  const [retryState, setRetryState] = useState<{ url: string | null; count: number }>({
+    url: null,
+    count: 0,
+  });
+  const [streamErrorUrl, setStreamErrorUrl] = useState<string | null>(null);
+
+  const clearRetryTimer = useCallback(() => {
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+  }, []);
+
+  const clearStallTimer = useCallback(() => {
+    if (stallTimerRef.current !== null) {
+      window.clearInterval(stallTimerRef.current);
+      stallTimerRef.current = null;
+    }
+    stallSampleRef.current = null;
+  }, []);
+
+  const clearHealthyTimer = useCallback(() => {
+    if (healthyTimerRef.current !== null) {
+      window.clearTimeout(healthyTimerRef.current);
+      healthyTimerRef.current = null;
+    }
+  }, []);
+
   const [showIntroSkip, setShowIntroSkip] = useState(false);
   const [showRecapSkip, setShowRecapSkip] = useState(false);
   const [showIntroSong, setShowIntroSong] = useState(false);
@@ -281,6 +338,8 @@ export function AnimePlayer({
     return getPreferredQualityIndex(variants, playerPrefs.defaultQuality);
   }, [currentTrack, playerPrefs.defaultQuality, selectedQuality]);
   const active = currentTrack?.variants[activeIdx];
+  const retryNonce = retryState.url === active?.url ? retryState.count : 0;
+  const streamError = !!active?.url && streamErrorUrl === active.url;
   const resumeFromRef = useRef<number | null>(null);
   const { settings, update: updateCaption, reset: resetCaption } = useCaptionSettings();
   const [resolvedSubtitles, setResolvedSubtitles] = useState<SubtitleData[]>(subtitles);
@@ -392,7 +451,47 @@ export function AnimePlayer({
   useEffect(() => {
     seededRef.current = false;
     autoplayAttemptedRef.current = false;
+    retryCountRef.current = 0;
+    clearRetryTimer();
+    clearStallTimer();
+    clearHealthyTimer();
+  }, [active?.url, clearRetryTimer, clearStallTimer, clearHealthyTimer]);
+
+  useEffect(() => {
+    startupSeekGenRef.current += 1;
+    startupCutAppliedGenRef.current = -1;
+    startupSettledRef.current = false;
+    startupSeekTargetRef.current = null;
+    lastSeekTargetRef.current = null;
+    startCutRef.current = null;
+    const url = active?.url;
+    if (!url || !/\.(mp4|m4v|webm)(?:[?#]|$)/i.test(url)) return;
+    let cancelled = false;
+    fetch(`/api/anizium/start-cut?url=${encodeURIComponent(url)}&v=3`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        const cut = data?.cut;
+        if (cut && Number.isFinite(cut.from) && Number.isFinite(cut.to) && cut.to > cut.from) {
+          startCutRef.current = { from: cut.from, to: cut.to };
+          // The cut can arrive while the player is paused (or already past the
+          // gap): resolve immediately instead of waiting for a time update.
+          resolveStartupSeek();
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [active?.url]);
+
+  useEffect(() => {
+    return () => {
+      clearRetryTimer();
+      clearStallTimer();
+      clearHealthyTimer();
+    };
+  }, [clearRetryTimer, clearStallTimer, clearHealthyTimer]);
 
   useEffect(() => {
     if (!showOutroSkip || (!nextEpisodeHref && !onNextEpisode)) {
@@ -602,7 +701,186 @@ export function AnimePlayer({
     }
   }
 
+  /** A target too close to the tail cannot be seeked safely; null means "skip it". */
+  function safeSeekTarget(target: number | null): number | null {
+    if (target == null || !Number.isFinite(target) || target <= 0) return null;
+    const duration = playerRef.current?.state.duration ?? NaN;
+    if (Number.isFinite(duration) && duration > 0) {
+      const limit = duration - 5;
+      if (limit <= 0 || target >= limit) return null;
+    }
+    return target;
+  }
+
+  function startCutSeekTarget(cut: { from: number; to: number }): number | null {
+    return safeSeekTarget(cut.to + 0.05);
+  }
+
+  function performStartupSeek(target: number) {
+    const p = playerRef.current;
+    if (!p) return;
+    lastSeekTargetRef.current = target;
+    p.currentTime = target;
+  }
+
+  /**
+   * The single startup-seek resolver, used by can-play, by the start-cut
+   * response and by every time update. It only ever moves forward out of the
+   * bumper gap and settles at most once per source load.
+   */
+  function resolveStartupSeek(current?: number | null) {
+    const p = playerRef.current;
+    const cut = startCutRef.current;
+    if (!p || !cut) return;
+    const gen = startupSeekGenRef.current;
+    if (startupCutAppliedGenRef.current === gen) return;
+
+    const now = current ?? (startupSettledRef.current ? p.currentTime : null);
+    const pending = startupSeekTargetRef.current;
+    const insideGap = (value: number | null) =>
+      value != null && value >= cut.from && value < cut.to;
+
+    // Already beyond the bumper: record it as handled and never rewind.
+    if (now != null && now >= cut.to) {
+      startupCutAppliedGenRef.current = gen;
+      startupSeekTargetRef.current = null;
+      return;
+    }
+
+    if (!insideGap(now) && !insideGap(pending)) return;
+
+    startupCutAppliedGenRef.current = gen;
+    startupSeekTargetRef.current = null;
+    const target = startCutSeekTarget(cut);
+    if (target != null) performStartupSeek(target);
+  }
+
+  function reloadSource() {
+    const p = playerRef.current;
+    if (p) {
+      const time = p.currentTime;
+      if (Number.isFinite(time) && time > 1) resumeFromRef.current = time;
+    }
+    // A retry is a new source load. Re-arm the cut only when playback resumes
+    // at or before the end of the gap; a resume beyond it must not rewind.
+    startupSeekGenRef.current += 1;
+    startupSettledRef.current = false;
+    startupSeekTargetRef.current = null;
+    lastSeekTargetRef.current = null;
+    if (!startCutRef.current || resumeFromRef.current == null || resumeFromRef.current <= startCutRef.current.to) {
+      startupCutAppliedGenRef.current = -1;
+    }
+    clearRetryTimer();
+    clearStallTimer();
+    clearHealthyTimer();
+    seededRef.current = false;
+    autoplayAttemptedRef.current = false;
+    setStreamErrorUrl(null);
+    setRetryState((prev) => {
+      const url = active?.url ?? null;
+      const count = prev.url === url ? prev.count : 0;
+      return { url, count: count + 1 };
+    });
+  }
+
+  function handleStreamFailure() {
+    if (retryTimerRef.current !== null) return;
+    clearHealthyTimer();
+
+    if (retryCountRef.current >= MAX_STREAM_RETRIES) {
+      setStreamErrorUrl(active?.url ?? null);
+      return;
+    }
+
+    const attempt = retryCountRef.current;
+    retryCountRef.current = attempt + 1;
+    setStreamErrorUrl(null);
+    const delay = STREAM_RETRY_DELAYS_MS[Math.min(attempt, STREAM_RETRY_DELAYS_MS.length - 1)];
+    retryTimerRef.current = window.setTimeout(() => {
+      retryTimerRef.current = null;
+      reloadSource();
+    }, delay);
+  }
+
+  function bufferedEndOf(p: NonNullable<typeof playerRef.current>) {
+    try {
+      const ranges = p.state.buffered;
+      if (ranges && ranges.length > 0) return ranges.end(ranges.length - 1);
+    } catch {}
+    return 0;
+  }
+
+  function armStallTimer() {
+    if (retryTimerRef.current !== null || streamError) return;
+    const p = playerRef.current;
+    if (!p || p.paused) return;
+    if (stallTimerRef.current !== null) return;
+    clearHealthyTimer();
+
+    stallSampleRef.current = {
+      time: p.currentTime,
+      buffered: bufferedEndOf(p),
+      at: Date.now(),
+    };
+
+    // Progress-aware stall detection: a slow stream that keeps buffering is not
+    // a stall. Only fail when currentTime and buffered end both stop moving for
+    // the whole timeout window.
+    stallTimerRef.current = window.setInterval(() => {
+      const player = playerRef.current;
+      if (!player) {
+        clearStallTimer();
+        return;
+      }
+      if (player.paused) {
+        stallSampleRef.current = null;
+        return;
+      }
+
+      const now = Date.now();
+      const time = player.currentTime;
+      const buffered = bufferedEndOf(player);
+      const sample = stallSampleRef.current;
+
+      if (!sample) {
+        stallSampleRef.current = { time, buffered, at: now };
+        return;
+      }
+
+      if (time > sample.time + 0.05 || buffered > sample.buffered + 0.05) {
+        stallSampleRef.current = { time, buffered, at: now };
+        return;
+      }
+
+      if (now - sample.at >= STREAM_STALL_TIMEOUT_MS) {
+        clearStallTimer();
+        handleStreamFailure();
+      }
+    }, STREAM_STALL_CHECK_MS);
+  }
+
+  function onPlaying() {
+    clearStallTimer();
+    clearHealthyTimer();
+    healthyTimerRef.current = window.setTimeout(() => {
+      healthyTimerRef.current = null;
+      retryCountRef.current = 0;
+      setStreamErrorUrl(null);
+    }, HEALTHY_PLAYBACK_RESET_MS);
+  }
+
+  function onError(detail: MediaErrorDetail) {
+    console.warn("[anime-player] media playback error", detail?.message ?? detail);
+    // Upstream errors (429/404/403) will not recover by retrying immediately and
+    // only amplify rate limits. Show the retry UI; stall recovery stays automatic.
+    clearRetryTimer();
+    clearHealthyTimer();
+    retryCountRef.current = MAX_STREAM_RETRIES;
+    setStreamErrorUrl(active?.url ?? null);
+  }
+
   function onCanPlay() {
+    clearStallTimer();
     const p = playerRef.current;
     if (!p) return;
     if (onPlayerReady && !readyFiredRef.current) {
@@ -610,13 +888,33 @@ export function AnimePlayer({
       onPlayerReady(p);
     }
     if (seededRef.current) return;
-    const seekTo = resumeFromRef.current ?? (startAt && startAt > 5 ? startAt : null);
-    const duration = p.state.duration || Infinity;
-    if (seekTo && seekTo > 1 && seekTo < duration - 5) {
-      p.currentTime = seekTo;
-    }
-    resumeFromRef.current = null;
+    const desired = resumeFromRef.current ?? (startAt && startAt > 5 ? startAt : null);
+    const cut = startCutRef.current;
+    startupSettledRef.current = true;
     seededRef.current = true;
+    resumeFromRef.current = null;
+
+    if (desired != null && desired > 1) {
+      const insideGap = cut != null && desired >= cut.from && desired < cut.to;
+      if (insideGap && cut) {
+        // A resume point inside the bumper gap skips it instead of showing it.
+        startupSeekTargetRef.current = null;
+        startupCutAppliedGenRef.current = startupSeekGenRef.current;
+        const target = startCutSeekTarget(cut);
+        if (target != null) performStartupSeek(target);
+      } else {
+        const target = safeSeekTarget(desired);
+        if (target != null) performStartupSeek(target);
+        // While the cut is still unknown keep the desired point, so the
+        // resolver can move it out of the gap once detection answers.
+        startupSeekTargetRef.current = cut ? null : desired;
+      }
+    } else {
+      startupSeekTargetRef.current = null;
+    }
+
+    // A cached cut may already be known before the player became ready.
+    resolveStartupSeek(p.currentTime);
 
     if (playerPrefs.autoPlay && !autoplayAttemptedRef.current) {
       autoplayAttemptedRef.current = true;
@@ -628,7 +926,11 @@ export function AnimePlayer({
   }
 
   function onTU(detail: MediaTimeUpdateEventDetail) {
+    clearStallTimer();
     const t = detail.currentTime;
+    // Run the cut resolver before the intro/outro bookkeeping: skipping the
+    // bumper must never suppress those updates.
+    resolveStartupSeek(t);
     // Intro skip visibility
     if (introStart != null && introEnd != null && introEnd > introStart) {
       setShowIntroSkip(t >= introStart && t < introEnd);
@@ -979,7 +1281,7 @@ export function AnimePlayer({
       <MediaPlayer
         ref={playerRef}
         title={title}
-        src={{ src: active.url, type: detectType(active.url, active.type) }}
+        src={{ src: withRetryParam(active.url, retryNonce), type: detectType(active.url, active.type) }}
         crossOrigin
         playsInline
         aspectRatio="16/9"
@@ -991,8 +1293,14 @@ export function AnimePlayer({
           setVolume(detail.volume);
         }}
         onCanPlay={onCanPlay}
+        onPlaying={onPlaying}
+        onWaiting={armStallTimer}
+        onStalled={armStallTimer}
+        onError={onError}
         onTimeUpdate={onTU}
         onEnded={() => {
+          clearStallTimer();
+          clearHealthyTimer();
           cancelOutroAutoAdvance();
           onEnded?.();
         }}
@@ -1001,13 +1309,25 @@ export function AnimePlayer({
           onPlay?.();
         }}
         onPause={() => {
+          clearStallTimer();
+          clearHealthyTimer();
           cancelOutroAutoAdvance();
           onPause?.();
         }}
         onSeeked={() => {
+          const p = playerRef.current;
+          const target = lastSeekTargetRef.current;
+          if (target != null) {
+            lastSeekTargetRef.current = null;
+            // A seek clamped near the tail never lands where we asked; drop the
+            // target and settle instead of fighting the element in a loop.
+            if (!p || Math.abs(p.currentTime - target) > 0.35) {
+              startupCutAppliedGenRef.current = startupSeekGenRef.current;
+            }
+          }
           cancelOutroAutoAdvance();
           if (!onSeeked) return;
-          const t = playerRef.current?.currentTime ?? 0;
+          const t = p?.currentTime ?? 0;
           onSeeked(t);
         }}
         className="anizium-player w-full overflow-hidden rounded-xl border border-[var(--border)] bg-black"
@@ -1066,6 +1386,27 @@ export function AnimePlayer({
         {overlayRightRail && (
           <div className="absolute bottom-20 right-3 z-[55] hidden max-h-[65%] w-[min(35vw,360px)] overflow-hidden md:block">
             {overlayRightRail}
+          </div>
+        )}
+        {streamError && (
+          <div
+            role="alert"
+            className="absolute inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-black/80 px-6 text-center text-white"
+          >
+            <p className="max-w-md text-sm font-medium sm:text-base">
+              Video akışı kesildi. Lütfen tekrar deneyin.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                clearRetryTimer();
+                retryCountRef.current = 0;
+                reloadSource();
+              }}
+              className="rounded-lg bg-[var(--primary)] px-5 py-2.5 text-sm font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90"
+            >
+              Tekrar Dene
+            </button>
           </div>
         )}
         {/* Intro Song Badge Overlay (Bottom-Left) */}
