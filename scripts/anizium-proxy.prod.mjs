@@ -43,12 +43,18 @@ const USER_AGENT =
   process.env.ANIZIUM_USER_AGENT ||
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36";
 
-const RATE_LIMIT_COOLDOWN_MS = positiveInt(process.env.ANIZIUM_429_COOLDOWN_MS, 30_000);
+const RATE_LIMIT_COOLDOWN_MS = positiveInt(process.env.ANIZIUM_429_COOLDOWN_MS, 4_000);
 const RATE_LIMIT_MAX_COOLDOWN_MS = positiveInt(
   process.env.ANIZIUM_429_MAX_COOLDOWN_MS,
-  60_000
+  20_000
 );
-const RATE_LIMIT_WAIT_MS = positiveInt(process.env.ANIZIUM_429_WAIT_MS, 10_000);
+// A burst of 429s should not pin every future cooldown at the maximum: after
+// this much quiet time the strike counter starts over from the base delay.
+const RATE_LIMIT_STRIKE_DECAY_MS = positiveInt(
+  process.env.ANIZIUM_429_STRIKE_DECAY_MS,
+  45_000
+);
+const RATE_LIMIT_WAIT_MS = positiveInt(process.env.ANIZIUM_429_WAIT_MS, 14_000);
 const STREAM_RECONNECT_ATTEMPTS = positiveInt(process.env.ANIZIUM_STREAM_RECONNECT_ATTEMPTS, 6);
 
 const WATCH_DIR = process.env.ANIZIUM_WATCH_DIR || "/opt/proxy/watch";
@@ -142,6 +148,7 @@ const stickyAccounts = new Map();
 // account sees them all at once, which is exactly what triggered the 429 storm.
 const STICKY_ACCOUNT_MS = positiveInt(process.env.ANIZIUM_STICKY_ACCOUNT_MS, 0);
 const accountStrikes = new Map();
+const accountStrikeAt = new Map();
 let accountCursor = 0;
 
 function cooldownKey(account, scope) {
@@ -210,6 +217,7 @@ function pickAccountForScopes(scopes) {
 
 function markAccountSuccess(account, scopes) {
   accountStrikes.delete(account.name);
+  accountStrikeAt.delete(account.name);
   if (STICKY_ACCOUNT_MS <= 0) return;
   const until = Date.now() + STICKY_ACCOUNT_MS;
   if (stickyAccounts.size > 256) {
@@ -221,14 +229,21 @@ function markAccountSuccess(account, scopes) {
 }
 
 function markRateLimited(account, scope, cooldownMs) {
-  const strikes = (accountStrikes.get(account.name) || 0) + 1;
+  const now = Date.now();
+  const lastStrike = accountStrikeAt.get(account.name) || 0;
+  const previous =
+    now - lastStrike > RATE_LIMIT_STRIKE_DECAY_MS
+      ? 0
+      : accountStrikes.get(account.name) || 0;
+  const strikes = previous + 1;
   accountStrikes.set(account.name, strikes);
+  accountStrikeAt.set(account.name, now);
   const backoff = Math.min(
     RATE_LIMIT_MAX_COOLDOWN_MS,
     RATE_LIMIT_COOLDOWN_MS * 2 ** Math.min(strikes - 1, 6)
   );
   const waitMs = cooldownMs ?? backoff;
-  accountCooldowns.set(cooldownKey(account, scope), Date.now() + waitMs);
+  accountCooldowns.set(cooldownKey(account, scope), now + waitMs);
   stickyAccounts.delete(scope);
 }
 
@@ -371,14 +386,16 @@ async function fetchAssetUpstream(targetUrl, req, signal, rangeHeader) {
   if (alternate) candidates.push(alternate);
   const scopes = candidates.map((url) => url.hostname + url.pathname);
   const video = isVideoAsset(targetUrl);
-  let waited = false;
+  // Total time this request may spend waiting for a cooldown to expire. Keeping
+  // the budget (instead of a single wait) absorbs a whole short storm server
+  // side, so the browser never sees a 429 and never stalls mid-episode.
+  const waitDeadline = Date.now() + RATE_LIMIT_WAIT_MS;
 
   for (;;) {
     const account = pickAccountForScopes(scopes);
     if (!account) {
-      const retryAfter = Math.max(1, ...scopes.map((scope) => rateLimitRetryAfter(scope)));
-      if (!waited && retryAfter * 1000 <= RATE_LIMIT_WAIT_MS) {
-        waited = true;
+      const retryAfter = Math.min(...scopes.map((scope) => rateLimitRetryAfter(scope)));
+      if (retryAfter * 1000 <= waitDeadline - Date.now()) {
         console.warn("[anizium-proxy] all accounts cooling; waiting shortly", {
           host: targetUrl.hostname,
           path: targetUrl.pathname,
@@ -435,9 +452,8 @@ async function fetchAssetUpstream(targetUrl, req, signal, rangeHeader) {
     }
 
     if (!attempted) {
-      const retryAfter = Math.max(1, ...scopes.map((scope) => rateLimitRetryAfter(scope)));
-      if (!waited && retryAfter * 1000 <= RATE_LIMIT_WAIT_MS) {
-        waited = true;
+      const retryAfter = Math.min(...scopes.map((scope) => rateLimitRetryAfter(scope)));
+      if (retryAfter * 1000 <= waitDeadline - Date.now()) {
         await sleep(retryAfter * 1000 + 250);
         if (signal?.aborted) throw new Error("request aborted");
         continue;
