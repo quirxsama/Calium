@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AniziumAssetError, aniziumAssetFetch } from "@/lib/anizium/client";
 import { isAniziumAssetUrl } from "@/lib/anizium/asset-proxy";
+import { patchMp4EditListStream } from "@/lib/anizium/mp4-edit-list";
 
 const ASSET_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=604800";
 const ASSET_IDLE_TIMEOUT_MS = positiveInt(process.env.ANIZIUM_ASSET_IDLE_TIMEOUT_MS, 30_000);
+const FIREFOX_UA = /\bFirefox\//;
+const START_RANGE = /^bytes=0-/i;
 
 function positiveInt(value: string | undefined, fallback: number) {
   const parsed = Number(value);
@@ -93,6 +96,20 @@ function withIdleTimeout(
   });
 }
 
+function shouldPatchEditList(req: NextRequest, target: URL, upstream: Response) {
+  if (!FIREFOX_UA.test(req.headers.get("user-agent") ?? "")) return false;
+  if (!target.pathname.toLowerCase().endsWith(".mp4")) return false;
+
+  const range = req.headers.get("range")?.trim();
+  if (range && !START_RANGE.test(range)) return false;
+
+  // Only patch bodies that really start at byte 0 (a start-range request the
+  // upstream honoured, or an un-ranged response).
+  const contentRange = upstream.headers.get("content-range");
+  if (contentRange && !/^bytes\s+0-/i.test(contentRange)) return false;
+  return true;
+}
+
 export async function GET(req: NextRequest) {
   const startedAt = Date.now();
   const rawUrl = req.nextUrl.searchParams.get("url") ?? "";
@@ -122,8 +139,15 @@ export async function GET(req: NextRequest) {
       if (value) headers.set(header, value);
     }
 
-    const body = upstream.body
-      ? withIdleTimeout(upstream.body, ASSET_IDLE_TIMEOUT_MS, {
+    let stream: ReadableStream<Uint8Array> | null = upstream.body;
+    if (stream && shouldPatchEditList(req, targetUrl, upstream)) {
+      stream = patchMp4EditListStream(stream);
+      // The body differs per browser only for the patched empty edit.
+      headers.append("Vary", "User-Agent");
+    }
+
+    const body = stream
+      ? withIdleTimeout(stream, ASSET_IDLE_TIMEOUT_MS, {
           host: targetUrl.hostname,
           path: targetUrl.pathname,
         })
