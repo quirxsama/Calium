@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
+import { DynamicAnimePlayer } from "./dynamic-anime-player";
 import type {
   AnimeDetails,
   EpisodeData,
@@ -22,13 +22,6 @@ import { FillerBadge } from "@/components/anime/filler-badge";
 import { CommentThread } from "@/components/comments/comment-thread";
 import type { IntroSongData } from "./intro-song-badge";
 import { getRecapForEpisode, type RecapInterval } from "@/lib/anime-skip/client";
-
-const AnimePlayer = dynamic(() => import("./anime-player").then((m) => m.AnimePlayer), {
-  ssr: false,
-  loading: () => (
-    <div className="aspect-video w-full rounded-xl bg-[var(--muted)] skeleton" />
-  ),
-});
 
 type Props = {
   details: AnimeDetails;
@@ -586,8 +579,9 @@ export function WatchPageClient({ details, episodeId, upcomingEpisode = null }: 
               </div>
             )}
             {playerSources && (
-              <AnimePlayer
+              <DynamicAnimePlayer
                 mediaKey={`${details.ID}:${playerSources.episodeId}`}
+                clipTarget={{ animeId: details.ID, episodeId: playerSources.episodeId }}
                 groups={playerSources.groups}
                 subtitles={playerSources.subtitles}
                 poster={playerEpisode?.banner_link ?? details.details_banner ?? null}

@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
+import { ClipEditor } from "./clip-editor";
 import { useAuth } from "@/lib/auth/context";
 import {
   MediaPlayer,
@@ -61,6 +62,8 @@ type Props = {
   poster?: string | null;
   title: string;
   startAt?: number;
+  clipRange?: { start: number; end: number };
+  clipTarget?: { animeId: string; episodeId: string };
   /**
    * Identity of the media currently loaded. When it changes the player keeps
    * its element (and any fullscreen session) but drops the previous episode's
@@ -215,6 +218,8 @@ export function AnimePlayer({
   poster,
   title,
   startAt,
+  clipRange,
+  clipTarget,
   mediaKey,
   statusOverlay,
   suspended,
@@ -514,7 +519,7 @@ export function AnimePlayer({
     lastSeekTargetRef.current = null;
     startCutRef.current = null;
     const url = active?.url;
-    if (!url || !/\.(mp4|m4v|webm)(?:[?#]|$)/i.test(url)) return;
+    if (clipRange || !url || !/\.(mp4|m4v|webm)(?:[?#]|$)/i.test(url)) return;
     let cancelled = false;
     fetch(`/api/anizium/start-cut?url=${encodeURIComponent(url)}&v=3`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
@@ -534,7 +539,7 @@ export function AnimePlayer({
     };
     // `resolveStartupSeek` only reads refs, so it must not re-run this fetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active?.url]);
+  }, [active?.url, clipRange]);
 
   useEffect(() => {
     return () => {
@@ -967,7 +972,7 @@ export function AnimePlayer({
     // A cached cut may already be known before the player became ready.
     resolveStartupSeek(p.currentTime);
 
-    if (playerPrefs.autoPlay && !autoplayAttemptedRef.current) {
+    if (!clipRange && playerPrefs.autoPlay && !autoplayAttemptedRef.current) {
       autoplayAttemptedRef.current = true;
       queueMicrotask(() => {
         attemptPlayerPlay(p);
@@ -1130,7 +1135,7 @@ export function AnimePlayer({
     // Kontrol öğesi focus'tayken tehlikeli tuşları engelle
     const handleKeydown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (!target) return;
+      if (!target || target.closest("[data-clip-editor]")) return;
 
       const tag = target.tagName.toLowerCase();
       const role = target.getAttribute("role") ?? "";
@@ -1156,7 +1161,7 @@ export function AnimePlayer({
       );
       for (let i = 0; i < focusables.length; i++) {
         const item = focusables[i];
-        if (item !== el && item.getAttribute("tabindex") !== "-1") {
+        if (item !== el && !item.closest("[data-clip-editor]") && item.getAttribute("tabindex") !== "-1") {
           item.setAttribute("tabindex", "-1");
         }
       }
@@ -1337,7 +1342,10 @@ export function AnimePlayer({
         playsInline
         aspectRatio="16/9"
         volume={volume}
-        autoPlay={playerPrefs.autoPlay}
+        autoPlay={!clipRange && playerPrefs.autoPlay}
+        load={clipRange ? "eager" : "visible"}
+        clipStartTime={clipRange?.start ?? 0}
+        clipEndTime={clipRange?.end ?? 0}
         onVolumeChange={(detail) => {
           cancelOutroAutoAdvance();
           localStorage.setItem(VOLUME_STORAGE_KEY, String(detail.volume));
@@ -1424,6 +1432,9 @@ export function AnimePlayer({
             ),
           }}
         />
+        {user && clipTarget && !suspended && (
+          <ClipEditor key={mediaKey} player={playerRef} {...clipTarget} controlsVisible={controlsVisible} />
+        )}
         {overlayTopRight && controlsVisible && (
           <div className={cn("absolute left-3 top-3 z-[60] max-w-[min(88vw,320px)] transition-opacity duration-200 opacity-100")}>
             {overlayTopRight}

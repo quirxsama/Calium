@@ -56,6 +56,27 @@ model User {
   deviceTokens  DeviceToken[]
   comments      Comment[]
   ratings       Rating[]
+  clips         Clip[]
+}
+
+model Clip {
+  id            String   @id @default(cuid())
+  userId        String
+  animeId       String
+  episodeId     String
+  season        Int
+  episode       Int
+  animeName     String
+  episodeName   String
+  title         String
+  startMs       Int
+  endMs         Int
+  isPublic      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model LoginIp {

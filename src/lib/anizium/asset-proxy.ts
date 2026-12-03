@@ -34,3 +34,9 @@ export function toAbsoluteAniziumAssetProxyUrl(value: string | null | undefined,
   if (proxied.startsWith("/")) return new URL(proxied, origin).toString();
   return proxied;
 }
+
+export function toEpisodeVideoUrl(link: string, origin?: string): string {
+  // Playlists require rewriting at the segment level. Only MP4 is routed here.
+  if (!/\.mp4(?:[?#]|$)/i.test(link)) return link;
+  return origin ? toAbsoluteAniziumAssetProxyUrl(link, origin) ?? link : toAniziumAssetProxyUrl(link);
+}

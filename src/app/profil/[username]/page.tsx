@@ -1,5 +1,8 @@
 "use client";
 
+import { ProfileClips } from "@/components/player/profile-clips";
+import type { ClipCard } from "@/lib/clip-types";
+
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -75,6 +78,7 @@ export default function ProfilePage() {
   const { username } = useParams<{ username: string }>();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [lists, setLists] = useState<ListData[]>([]);
+  const [clips, setClips] = useState<ClipCard[]>([]);
   const [recentHistory, setRecentHistory] = useState<RecentHistoryData[]>([]);
   const [isOwner, setIsOwner] = useState(false);
   const [followStatus, setFollowStatus] = useState<FollowStatus>("not_following");
@@ -138,6 +142,7 @@ export default function ProfilePage() {
       } else {
         setProfile(data.user);
         setLists(data.lists ?? []);
+        setClips(data.clips ?? []);
         setRecentHistory(data.recentHistory ?? []);
         setIsOwner(data.isOwner ?? false);
         setFollowStatus(data.followStatus ?? "not_following");
@@ -172,6 +177,7 @@ export default function ProfilePage() {
             if (d.success) {
               setProfile(d.user);
               setLists(d.lists ?? []);
+              setClips(d.clips ?? []);
               setRecentHistory(d.recentHistory ?? []);
               setRestricted(d.restricted ?? false);
               void loadComments();
@@ -338,6 +344,7 @@ export default function ProfilePage() {
         </div>
       ) : (
         <>
+          <ProfileClips clips={clips} onChange={setClips} isOwner={isOwner} />
           {recentHistory.length > 0 && (
             <section className="mb-8">
               <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">

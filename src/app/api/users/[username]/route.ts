@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { clipCardSelect } from "@/lib/clips";
 import { getSession } from "@/lib/auth/session";
-import { getFollowStatus, getFriendIds, isFollowing, isBlocked } from "@/lib/social/friends";
+import { getFollowStatus, getFriendIds, isFollowing, isEitherBlocked } from "@/lib/social/friends";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ user
   const viewerId = session?.sub ?? null;
 
   // Blok kontrolü — engellenmişse 404 gibi davran
-  if (viewerId && !isOwner && (await isBlocked(user.id, viewerId))) {
+  if (viewerId && !isOwner && (await isEitherBlocked(user.id, viewerId))) {
     return NextResponse.json({ success: false, error: "Kullanıcı bulunamadı." }, { status: 404 });
   }
 
@@ -84,11 +85,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ user
       user: baseUser,
       isOwner,
       followStatus,
+      clips: [],
       lists: [],
       recentHistory: [],
       historyVisible: false,
       restricted: true,
-    });
+    }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
   let lists: unknown[] = [];
@@ -138,14 +140,21 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ user
     }));
   }
 
+  const clips = await prisma.clip.findMany({
+    where: { userId: user.id, ...(isOwner ? {} : { isPublic: true }) },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    select: clipCardSelect,
+  });
+
   return NextResponse.json({
     success: true,
     user: baseUser,
     isOwner,
     followStatus,
     lists,
+    clips,
     recentHistory,
     historyVisible,
     restricted: false,
-  });
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
