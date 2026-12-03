@@ -1,32 +1,15 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
+import { getMobileReleaseCatalog } from "@/lib/mobile-releases";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const release = await prisma.appRelease.findFirst({
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      version: true,
-      versionCode: true,
-      notes: true,
-      fileName: true,
-      fileSize: true,
-      downloadCount: true,
-      createdAt: true,
-    },
-  });
+  const { latest } = await getMobileReleaseCatalog();
+  if (!latest) return NextResponse.json({ success: false, release: null });
 
-  if (!release) {
-    return NextResponse.json({ success: false, release: null });
-  }
-
+  const { id, version, versionCode, notes, fileName, fileSize, downloadCount, createdAt, downloadUrl } = latest;
   return NextResponse.json({
     success: true,
-    release: {
-      ...release,
-      downloadUrl: "/api/apk/download",
-    },
+    release: { id, version, versionCode, notes, fileName, fileSize, downloadCount, createdAt, downloadUrl },
   });
 }

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
+import { getMobileReleaseCatalog } from "@/lib/mobile-releases";
 import { openAsBlob } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -12,9 +13,11 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const id = searchParams.get("id");
 
-  const release = id
-    ? await prisma.appRelease.findUnique({ where: { id } })
-    : await prisma.appRelease.findFirst({ orderBy: { createdAt: "desc" } });
+  const latest = id ? null : (await getMobileReleaseCatalog()).latest;
+  if (latest && "build" in latest) {
+    return NextResponse.redirect(latest.downloadUrl, { status: 302 });
+  }
+  const release = id ? await prisma.appRelease.findUnique({ where: { id } }) : latest;
 
   if (!release) {
     return new NextResponse("APK bulunamadı.", { status: 404 });

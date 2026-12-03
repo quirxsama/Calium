@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { prisma } from "@/lib/db";
+import { getMobileReleaseCatalog } from "@/lib/mobile-releases";
 import { T } from "@/components/i18n/t";
 import { PublicDate } from "@/components/i18n/public-date";
 import {
@@ -30,9 +30,7 @@ function formatBytes(bytes: number) {
 }
 
 export default async function DownloadPage() {
-  const latestRelease = await prisma.appRelease.findFirst({
-    orderBy: { createdAt: "desc" },
-  });
+  const { latest: latestRelease, github } = await getMobileReleaseCatalog();
 
   return (
     <div className="relative min-h-[calc(100vh-4rem)] overflow-hidden">
@@ -65,7 +63,7 @@ export default async function DownloadPage() {
             {latestRelease ? (
               <>
                 <a
-                  href="/api/apk/download"
+                  href={latestRelease.downloadUrl}
                   className="group relative inline-flex items-center gap-3 rounded-2xl bg-[var(--primary)] px-8 py-4 text-base font-semibold text-[var(--primary-foreground)] shadow-xl shadow-[var(--primary)]/25 transition-all hover:scale-[1.02] hover:opacity-95 active:scale-[0.98]"
                 >
                   <Download className="h-5 w-5 transition-transform group-hover:-translate-y-0.5" />
@@ -110,6 +108,25 @@ export default async function DownloadPage() {
               {latestRelease.notes}
             </p>
           </div>
+        )}
+
+        {github.some((release) => release.id !== latestRelease?.id) && (
+          <section className="mt-12 mx-auto max-w-3xl rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6">
+            <h2 className="font-semibold"><T k="downloadPage.previousReleases" /></h2>
+            <ul className="mt-3 divide-y divide-[var(--border)]">
+              {github.filter((release) => release.id !== latestRelease?.id).map((release) => (
+                <li key={release.id}>
+                  <a href={release.downloadUrl} className="flex items-center justify-between gap-3 py-3 text-sm hover:underline">
+                    <span>{release.version} ({release.versionCode}) · #{release.build}</span>
+                    <span className="flex items-center gap-2 text-[var(--muted-foreground)]">
+                      <PublicDate value={release.createdAt.toISOString()} />
+                      <Download className="size-4" aria-hidden="true" />
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {/* Özellikler Grid */}
