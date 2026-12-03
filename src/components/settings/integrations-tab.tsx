@@ -318,7 +318,7 @@ export function IntegrationsTab() {
             {anilist?.connected && <CheckCircle2 className="h-5 w-5 text-emerald-400" />}
           </div>
           <p className="mb-5 text-xs text-[var(--muted-foreground)]">
-            {t("integrationSettings.anilistDesc")}
+            {t("integrationSettings.anilistDesc")} {t("auth.syncExplanation")}
           </p>
           {anilist?.connected ? (
             <button
@@ -355,7 +355,7 @@ export function IntegrationsTab() {
             {mal?.connected && <CheckCircle2 className="h-5 w-5 text-emerald-400" />}
           </div>
           <p className="mb-5 text-xs text-[var(--muted-foreground)]">
-            {t("integrationSettings.malDesc")}
+            {t("integrationSettings.malDesc")} {t("auth.syncExplanation")}
           </p>
           {mal?.connected ? (
             <button

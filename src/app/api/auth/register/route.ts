@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
 import { signToken } from "@/lib/auth/jwt";
 import { setSessionCookie } from "@/lib/auth/session";
+import { credentialsConflict, isUniqueConstraint } from "@/lib/auth/registration";
 import { registerSchema } from "@/lib/auth/validation";
 import { rateLimit, getClientIp } from "@/lib/auth/rate-limit";
 
@@ -27,26 +28,28 @@ export async function POST(req: NextRequest) {
 
   const { email, username, password } = parsed.data;
 
-  const existing = await prisma.user.findFirst({
-    where: { OR: [{ email }, { username }] },
-  });
-
-  if (existing) {
-    const field = existing.email === email ? "Email" : "Kullanıcı adı";
-    return NextResponse.json({ success: false, error: `${field} zaten kullanılıyor.` }, { status: 409 });
-  }
-
   const passwordHash = await hashPassword(password);
-  const user = await prisma.user.create({
-    data: { email, username, passwordHash, displayName: username },
+  const result = await prisma.$transaction(async (db) => {
+    const conflict = await credentialsConflict(db, { email, username });
+    if (conflict) return { conflict, user: null };
+    const user = await db.user.create({
+      data: {
+        email, username: username.toLowerCase(), passwordHash, displayName: username,
+        preference: { create: {} }, loginIps: { create: { ip } },
+      },
+    });
+    return { conflict: null, user };
+  }).catch((error: unknown) => {
+    if (isUniqueConstraint(error)) return { conflict: "account_exists", user: null };
+    throw error;
   });
-
-  // Create default preferences
-  await prisma.preference.create({
-    data: { userId: user.id },
-  });
-
-  await prisma.loginIp.create({ data: { userId: user.id, ip } });
+  if (!result.user) {
+    const error = result.conflict === "email_taken" ? "E-posta adresi zaten kullanılıyor."
+      : result.conflict === "username_taken" ? "Kullanıcı adı zaten kullanılıyor."
+      : "E-posta adresi veya kullanıcı adı zaten kullanılıyor.";
+    return NextResponse.json({ success: false, error }, { status: 409 });
+  }
+  const user = result.user;
 
   const token = await signToken(user.id, user.role);
   const cookie = setSessionCookie(token);

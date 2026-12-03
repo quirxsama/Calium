@@ -5,7 +5,7 @@ import { useT } from "@/i18n";
 
 export interface AuthUser {
   id: string;
-  email: string;
+  email: string | null;
   username: string;
   displayName: string | null;
   avatarUrl: string | null;

@@ -1,17 +1,19 @@
 import { z } from "zod";
 
 export const registerSchema = z.object({
-  email: z.string().email("Geçerli bir email adresi girin."),
+  email: z.string().trim().toLowerCase().max(254).email("Geçerli bir email adresi girin."),
   username: z
     .string()
+    .trim()
     .min(3, "Kullanıcı adı en az 3 karakter olmalı.")
     .max(20, "Kullanıcı adı en fazla 20 karakter olabilir.")
     .regex(/^[a-zA-Z0-9_]+$/, "Sadece harf, rakam ve alt çizgi kullanılabilir."),
-  password: z.string().min(6, "Şifre en az 6 karakter olmalı."),
+  password: z.string().min(6, "Şifre en az 6 karakter olmalı.")
+    .refine((value) => new TextEncoder().encode(value).length <= 72, "Şifre en fazla 72 bayt olabilir."),
 });
 
 export const loginSchema = z.object({
-  email: z.string().email("Geçerli bir email adresi girin."),
+  email: z.string().trim().max(254).email("Geçerli bir email adresi girin."),
   password: z.string().min(1, "Şifre boş olamaz."),
 });
 
@@ -35,7 +37,7 @@ export const changePasswordSchema = z.object({
 
 export const changeEmailSchema = z.object({
   password: z.string().min(1),
-  newEmail: z.string().email("Geçerli bir email adresi girin."),
+  newEmail: z.string().trim().toLowerCase().max(254).email("Geçerli bir email adresi girin."),
 });
 
 export const deleteAccountSchema = z.object({

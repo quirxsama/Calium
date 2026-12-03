@@ -1,5 +1,6 @@
 // WS için JWT doğrulama (cookie'den)
 import { jwtVerify } from "jose";
+import { isProviderSessionActive } from "../integrations/auth-policy.mjs";
 
 const COOKIE_NAME = "calium_session";
 
@@ -23,13 +24,13 @@ function getSecret() {
 }
 
 /** Returns { userId, role } or null. */
-export async function authenticateRequest(req) {
+export async function authenticateRequest(req, db) {
   try {
     const cookies = parseCookies(req.headers.cookie);
     const token = cookies[COOKIE_NAME];
     if (!token) return null;
     const { payload } = await jwtVerify(token, getSecret());
-    if (!payload?.sub) return null;
+    if (!payload?.sub || !(await isProviderSessionActive(db, payload.sub, payload.oauthProvider))) return null;
     return { userId: String(payload.sub), role: String(payload.role ?? "user") };
   } catch {
     return null;

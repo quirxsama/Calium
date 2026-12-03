@@ -27,14 +27,20 @@ export async function POST(req: NextRequest) {
 
   const { email, password } = parsed.data;
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  let user = await prisma.user.findUnique({ where: { email } });
+  if (!user) {
+    const matches = await prisma.$queryRaw<{ id: string }[]>`
+      SELECT id FROM User WHERE email = ${email} COLLATE NOCASE LIMIT 2
+    `;
+    if (matches.length === 1) user = await prisma.user.findUnique({ where: { id: matches[0].id } });
+  }
 
   // Kullanıcı bulunamadığında da sabit-süre doğrulama çalıştırarak
   // email-enumeration timing attack'ini engelle.
   const DUMMY_HASH = "$2a$12$CwTycUXWue0Thq9StjUM0uJ8n3zb0cTiL4m6DwfwKh2Yi8h9gF0A2";
   const hashToCheck = user?.passwordHash ?? DUMMY_HASH;
   const valid = await verifyPassword(password, hashToCheck);
-  if (!user || !valid) {
+  if (!user?.passwordHash || !valid) {
     return NextResponse.json({ success: false, error: "Email veya şifre hatalı." }, { status: 401 });
   }
 

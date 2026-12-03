@@ -32,8 +32,10 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ success: false, error: "Şifre hatalı." }, { status: 403 });
   }
 
-  const existing = await prisma.user.findUnique({ where: { email: parsed.data.newEmail } });
-  if (existing) {
+  const existing = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT id FROM User WHERE email = ${parsed.data.newEmail} COLLATE NOCASE AND id <> ${user!.id} LIMIT 1
+  `;
+  if (existing.length) {
     return NextResponse.json({ success: false, error: "Bu email zaten kullanılıyor." }, { status: 409 });
   }
 

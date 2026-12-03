@@ -42,8 +42,8 @@ export async function DELETE(req: NextRequest, context: { params: Promise<{ path
   try {
     await prisma.$transaction(async (db) => {
       if (!passwordValid) {
-        if (!parsed.data.reauthToken) throw new Error("reauth_required");
-        const consumed = await db.oAuthTransaction.updateMany({ where: { id: parsed.data.reauthToken, userId: user.id, intent: "reauth", status: "consumed", expiresAt: { gt: new Date() } }, data: { status: "used" } });
+        if (account?.passwordHash || !parsed.data.reauthToken) throw new Error("reauth_required");
+        const consumed = await db.oAuthTransaction.updateMany({ where: { id: parsed.data.reauthToken, userId: user.id, intent: "reauth", provider: path[0], status: "reauth_consumed", expiresAt: { gt: new Date() } }, data: { status: "used" } });
         if (!consumed.count) throw new Error("reauth_required");
       }
       const count = await db.integration.count({ where: { userId: user.id } });

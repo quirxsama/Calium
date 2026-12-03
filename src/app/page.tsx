@@ -8,6 +8,7 @@ import { GENRES } from "@/lib/anizium/constants";
 import { HeroCarousel, type HeroItem } from "@/components/anime/hero-carousel";
 import { AnimeRail } from "@/components/anime/rail";
 import { ContinueWatching } from "@/components/anime/continue-watching";
+import { HomeWelcome } from "@/components/auth/home-welcome";
 import { EngagementPanels } from "@/components/discovery/engagement-panels";
 import { PersonalRecommendationsRail } from "@/components/discovery/personal-recommendations-rail";
 import type { AnimeData, ApiResponse, LatestEpisodeData, LatestEpisodeResponse } from "@/lib/anizium/schemas";
@@ -142,6 +143,7 @@ export default async function Home() {
       <div className="pointer-events-none absolute inset-x-0 top-[70vh] -z-10 h-[60vh] mesh-bg opacity-70" />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-12 md:pt-16">
+        <HomeWelcome />
         <EngagementPanels />
 
         <ContinueWatching />

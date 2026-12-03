@@ -141,7 +141,7 @@ server.on("upgrade", async (req, socket, head) => {
   console.log(`[WS] Upgrade request received: ${pathname}`);
   if (pathname === "/ws" || pathname === "/ws/") {
     console.log("[WS] Authenticating...");
-    const auth = await authenticateRequest(req);
+    const auth = await authenticateRequest(req, prisma);
     if (!auth) {
       console.log("[WS] Auth failed, rejecting socket");
       socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");

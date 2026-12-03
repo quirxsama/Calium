@@ -13,6 +13,7 @@ model User {
   username      String   @unique
   passwordHash  String?
   integrations  Integration[]
+  loginIdentities OAuthLoginIdentity[]
   tracking      TrackingEntry[]
   oauth         OAuthTransaction[]
   displayName   String?
@@ -293,6 +294,17 @@ model Integration {
   @@unique([provider, providerUserId])
   @@unique([userId, provider])
   @@index([nextRunAt, leaseUntil])
+}
+
+model OAuthLoginIdentity {
+  provider       String
+  providerUserId String
+  userId         String
+  enabled        Boolean @default(false)
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerUserId])
+  @@unique([userId, provider])
 }
 
 model OAuthTransaction {

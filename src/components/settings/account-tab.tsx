@@ -4,6 +4,7 @@ import { useT } from "@/i18n";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
+import { AccountCredentials } from "@/components/settings/account-credentials";
 import { Loader2, KeyRound, Mail, Trash2, AlertTriangle, Shield, BellOff, Lock, Users } from "lucide-react";
 
 export function AccountTab() {
@@ -18,9 +19,10 @@ export function AccountTab() {
         <p className="mb-6 text-sm text-[var(--muted-foreground)]">{t("accountSettings.subtitle")}</p>
       </div>
 
+      <AccountCredentials />
       <PrivacySection />
-      <ChangePasswordSection />
-      <ChangeEmailSection email={user?.email ?? ""} />
+      {user?.email && <ChangePasswordSection />}
+      {user?.email && <ChangeEmailSection email={user.email} />}
       <DeleteAccountSection
         onDeleted={async () => {
           await logout();
