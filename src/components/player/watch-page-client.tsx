@@ -582,6 +582,7 @@ export function WatchPageClient({ details, episodeId, upcomingEpisode = null }: 
               <DynamicAnimePlayer
                 mediaKey={`${details.ID}:${playerSources.episodeId}`}
                 clipTarget={{ animeId: details.ID, episodeId: playerSources.episodeId }}
+                seriesKey={details.ID}
                 groups={playerSources.groups}
                 subtitles={playerSources.subtitles}
                 poster={playerEpisode?.banner_link ?? details.details_banner ?? null}

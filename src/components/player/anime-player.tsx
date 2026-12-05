@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { ClipEditor } from "./clip-editor";
 import { useAuth } from "@/lib/auth/context";
 import {
+  isTrackCaptionKind,
   MediaPlayer,
   MediaProvider,
   Poster,
@@ -21,6 +22,8 @@ import {
   type MediaErrorDetail,
   type MediaPlayerInstance,
   type MediaTimeUpdateEventDetail,
+  type TextTrack,
+  type TextTrackListModeChangeEvent,
 } from "@vidstack/react";
 import { DefaultVideoLayout, defaultLayoutIcons } from "@vidstack/react/player/layouts/default";
 import { SkipForward } from "lucide-react";
@@ -46,6 +49,12 @@ import {
   type PreferredDubLanguage,
   type PreferredQuality,
 } from "@/lib/storage/player-preferences";
+import {
+  normalizeSubtitleLabel,
+  readSubtitleSelection,
+  saveSubtitleSelection,
+  type SavedSubtitleSelection,
+} from "@/lib/storage/subtitle-preferences";
 import { bindSpaceSpeedBoost } from "./space-speed-boost";
 
 const AUDIO_STORAGE_KEY = "anizium-audio-track";
@@ -70,6 +79,8 @@ type Props = {
    * resume point, retry counters and skip overlays.
    */
   mediaKey?: string;
+  /** Stable series identity used to remember the viewer's subtitle choice. */
+  seriesKey?: string;
   /** Rendered inside the player so it stays visible in fullscreen. */
   statusOverlay?: ReactNode;
   /** Pauses the outgoing media while the next episode's sources load. */
@@ -114,19 +125,30 @@ function groupLabel(g: SourceGroup, index: number): string {
   return `Ses ${index + 1}`;
 }
 
+function normalizeLanguageName(name: string): string {
+  return name.toLocaleLowerCase("tr");
+}
+
 function isTurkish(name: string): boolean {
-  const lower = name.toLowerCase();
-  return lower.includes("tur") || lower.includes("türk");
+  const lower = normalizeLanguageName(name);
+  return lower.includes("tur") || lower.includes("türk") || /\btr\b/.test(lower);
 }
 
 function isEnglish(name: string): boolean {
-  const lower = name.toLowerCase();
-  return lower.includes("eng") || lower.includes("english") || lower.includes("ingiliz");
+  const lower = normalizeLanguageName(name);
+  return lower.includes("eng") || lower.includes("ingiliz");
 }
 
 function isJapanese(name: string): boolean {
-  const lower = name.toLowerCase();
+  const lower = normalizeLanguageName(name);
   return lower.includes("jap") || lower.includes("jpn") || lower.includes("japon");
+}
+
+function getSubtitleLanguage(name: string): string {
+  if (isTurkish(name)) return "tr";
+  if (isEnglish(name)) return "en";
+  if (isJapanese(name)) return "ja";
+  return "";
 }
 
 function getDubLanguageScore(label: string, preferred: PreferredDubLanguage): number {
@@ -164,6 +186,71 @@ function srtToVtt(srt: string): string {
 
 function isSrtLink(link: string): boolean {
   return /\.srt(\?|$)/i.test(link);
+}
+
+function pickSubtitleTrack(
+  tracks: TextTrack[],
+  saved: SavedSubtitleSelection | null
+): TextTrack | null {
+  if (saved?.kind === "track") {
+    const savedLabel = normalizeSubtitleLabel(saved.label);
+    const exact = tracks.find((track) => normalizeSubtitleLabel(track.label ?? "") === savedLabel);
+    if (exact) return exact;
+
+    if (saved.language) {
+      const languageMatch = tracks.find((track) => {
+        const language = (track.language ?? "").toLowerCase();
+        return language === saved.language || language.startsWith(`${saved.language}-`);
+      });
+      if (languageMatch) return languageMatch;
+    }
+  }
+
+  return tracks.find((track) => isTurkish(track.label ?? "")) ?? tracks[0] ?? null;
+}
+
+function applySubtitleSelection(player: MediaPlayerInstance, seriesKey?: string) {
+  const tracks = player.textTracks.getByKind(["subtitles", "captions"]);
+  if (tracks.length === 0) return;
+
+  const saved = seriesKey ? readSubtitleSelection(seriesKey) : null;
+  if (saved?.kind === "off") {
+    for (const track of tracks) {
+      if (track.mode === "showing") track.mode = "disabled";
+    }
+    return;
+  }
+
+  const target = pickSubtitleTrack(tracks, saved);
+  if (!target) return;
+
+  if (target.mode === "showing") {
+    for (const track of tracks) {
+      if (track !== target && track.mode === "showing") track.mode = "disabled";
+    }
+    return;
+  }
+
+  for (const track of tracks) {
+    if (track !== target && track.mode === "showing") track.mode = "disabled";
+  }
+  target.mode = "showing";
+}
+
+function rememberSubtitleSelection(player: MediaPlayerInstance, seriesKey?: string) {
+  if (!seriesKey) return;
+
+  const selected = player.textTracks.selected;
+  if (selected) {
+    saveSubtitleSelection(seriesKey, {
+      kind: "track",
+      label: selected.label ?? "",
+      language: selected.language ?? "",
+    });
+    return;
+  }
+
+  saveSubtitleSelection(seriesKey, { kind: "off" });
 }
 
 type MediaType =
@@ -221,6 +308,7 @@ export function AnimePlayer({
   clipRange,
   clipTarget,
   mediaKey,
+  seriesKey,
   statusOverlay,
   suspended,
   onTimeUpdate,
@@ -1288,21 +1376,50 @@ export function AnimePlayer({
     [settings]
   );
 
-  // Altyazıları varsayılan olarak aç — Türkçe track'i bir kez aktif et
+  // Seri bazında son altyazı seçimini uygula; seçim yoksa Türkçe track'i aç.
   useEffect(() => {
     const p = playerRef.current;
-    if (!p) return;
-    let done = false;
-    const off = p.subscribe(() => {
-      if (done) return;
-      const tracks = p.textTracks.toArray();
-      if (tracks.length === 0) return;
-      done = true;
-      const trTrack = tracks.find((t) => isTurkish(t.label ?? ""));
-      if (trTrack) trTrack.mode = "showing";
-    });
-    return off;
-  }, []);
+    if (!p || !active) return;
+
+    const apply = () => applySubtitleSelection(p, seriesKey);
+    let cancelled = false;
+    let correctionScheduled = false;
+    const scheduleApply = () => {
+      if (cancelled || correctionScheduled) return;
+      correctionScheduled = true;
+      queueMicrotask(() => {
+        correctionScheduled = false;
+        if (!cancelled) apply();
+      });
+    };
+    const onModeChange = (event: TextTrackListModeChangeEvent) => {
+      if (!isTrackCaptionKind(event.detail)) return;
+      // Only changes requested by the player controls carry this request
+      // event. Vidstack drops the original trigger when the caption button
+      // or the "Off" menu item disables the track, so trust alone cannot be
+      // used to recognise a viewer action here.
+      if (event.triggers.hasType("media-text-track-change-request")) {
+        rememberSubtitleSelection(p, seriesKey);
+        return;
+      }
+      // Untriggered show events are Vidstack's delayed auto-selection.
+      // Reconcile them with the stored choice, but never with an explicit
+      // "Off" action, which is saved through its request event above.
+      if (event.detail.mode === "showing") scheduleApply();
+    };
+
+    apply();
+    p.textTracks.addEventListener("add", apply);
+    p.textTracks.addEventListener("mode-change", onModeChange);
+    p.addEventListener("can-play", apply);
+
+    return () => {
+      cancelled = true;
+      p.textTracks.removeEventListener("add", apply);
+      p.textTracks.removeEventListener("mode-change", onModeChange);
+      p.removeEventListener("can-play", apply);
+    };
+  }, [active, seriesKey]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -1399,8 +1516,7 @@ export function AnimePlayer({
               src={toAniziumAssetProxyUrl(sub.link)}
               kind="subtitles"
               label={sub.name}
-              language={isTurkish(sub.name) ? "tr" : "en"}
-              default={isTurkish(sub.name)}
+              language={getSubtitleLanguage(sub.name) || undefined}
             />
           ))}
         </MediaProvider>

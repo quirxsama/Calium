@@ -1167,6 +1167,7 @@ export function RoomClient({ initialRoom, isHost, currentUser }: Props) {
           {sources.status === "ready" && (
             <div className={cn("relative min-w-0 max-w-full") }>
               <AnimePlayer
+                seriesKey={room.animeId}
                 groups={sources.groups}
                 subtitles={sources.subtitles}
                 poster={room.poster}
