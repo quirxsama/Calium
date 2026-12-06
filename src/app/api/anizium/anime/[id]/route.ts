@@ -1,14 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAnimeDetails } from "@/lib/anizium/endpoints";
+import { getAnimeDetails, getTMDBImdbId } from "@/lib/anizium/endpoints";
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   ctx: { params: Promise<{ id: string }> }
 ) {
   const { id } = await ctx.params;
   try {
     const data = await getAnimeDetails(id);
-    return NextResponse.json(data);
+    if (req.nextUrl.searchParams.get("externalIds") !== "1" || !data.success) {
+      return NextResponse.json(data);
+    }
+    const details = data.data;
+    const suppliedId = details.imdb_id?.trim();
+    const type = details.type?.trim().toLowerCase();
+    const mediaType = type === "movie" || type === "film" ? "movie"
+      : details.seasons.length > 0 || ["tv", "series", "show", "tvshow", "anime"].includes(type ?? "") ? "tv"
+      : null;
+    const imdbId = suppliedId && /^tt[0-9]{5,12}$/.test(suppliedId)
+      ? suppliedId
+      : mediaType ? await getTMDBImdbId(Number(details.tmdb_id), mediaType).catch(() => null) : null;
+    return NextResponse.json({ ...data, data: { ...details, imdb_id: imdbId } });
   } catch (e) {
     console.error("[api/anizium/anime] detail fetch failed", {
       id,

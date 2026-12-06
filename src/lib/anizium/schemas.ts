@@ -156,6 +156,7 @@ export const AnimeDetailsSchema = z.object({
   genre: z.array(GenreSchema).optional().default([]),
   imdb_point: z.union([z.number(), z.string()]).optional().nullable(),
   tmdb_id: z.union([z.number(), z.string()]).optional().nullable(),
+  imdb_id: z.string().optional().nullable(),
   youtube_video: z.string().optional().nullable(),
   studios: z.array(StudioSchema).optional().default([]),
   avatar: z.array(AvatarSchema).optional().default([]),

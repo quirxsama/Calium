@@ -279,3 +279,17 @@ export async function getTMDBCredits(tmdbId: number): Promise<TMDBCredits> {
   const raw = await res.json();
   return TMDBCreditsSchema.parse(raw);
 }
+
+export async function getTMDBImdbId(tmdbId: number, type: "tv" | "movie"): Promise<string | null> {
+  const apiKey = process.env.TMDB_API_KEY;
+  if (!apiKey || !Number.isSafeInteger(tmdbId) || tmdbId <= 0) return null;
+  const url = new URL(`https://api.themoviedb.org/3/${type}/${tmdbId}/external_ids`);
+  url.searchParams.set("api_key", apiKey);
+  const res = await fetch(url, {
+    next: { revalidate: CACHE_TTL.tmdb },
+    signal: AbortSignal.timeout(2400),
+  });
+  if (!res.ok) return null;
+  const { imdb_id: id } = await res.json();
+  return typeof id === "string" && /^tt[0-9]{5,12}$/.test(id) ? id : null;
+}
