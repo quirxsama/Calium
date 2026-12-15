@@ -270,11 +270,20 @@ export async function getSimilarAnimes(id: string): Promise<ApiResponse> {
 
 // ---- TMDB Cast / Oyuncular ----
 
-export async function getTMDBCredits(tmdbId: number): Promise<TMDBCredits> {
+export async function getTMDBCredits(
+  tmdbId: number,
+  type: "tv" | "movie" = "tv",
+  language = "en-US",
+): Promise<TMDBCredits> {
   const apiKey = process.env.TMDB_API_KEY || "";
   if (!apiKey) throw new Error("TMDB_API_KEY env değişkeni ayarlanmamış");
-  const url = `https://api.themoviedb.org/3/tv/${tmdbId}/credits?api_key=${apiKey}&language=en-US`;
-  const res = await fetch(url, { next: { revalidate: CACHE_TTL.tmdb } });
+  const url = new URL(`https://api.themoviedb.org/3/${type}/${tmdbId}/credits`);
+  url.searchParams.set("api_key", apiKey);
+  url.searchParams.set("language", language);
+  const res = await fetch(url, {
+    next: { revalidate: CACHE_TTL.tmdb },
+    signal: AbortSignal.timeout(3000),
+  });
   if (!res.ok) throw new Error(`TMDB HTTP ${res.status}`);
   const raw = await res.json();
   return TMDBCreditsSchema.parse(raw);

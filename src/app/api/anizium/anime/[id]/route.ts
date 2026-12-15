@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAnimeDetails, getTMDBImdbId } from "@/lib/anizium/endpoints";
+import { detailLocale, localizeAnime } from "@/lib/anizium/localized-details";
 
 export async function GET(
   req: NextRequest,
@@ -8,7 +9,11 @@ export async function GET(
   const { id } = await ctx.params;
   try {
     const data = await getAnimeDetails(id);
-    if (req.nextUrl.searchParams.get("externalIds") !== "1" || !data.success) {
+    const params = req.nextUrl.searchParams;
+    const externalIds = params.get("externalIds") === "1";
+    const locale = detailLocale(params.get("language"));
+    const summaryOnly = params.get("summary") === "1";
+    if (!data.success || (!externalIds && !locale && !summaryOnly)) {
       return NextResponse.json(data);
     }
     const details = data.data;
@@ -17,10 +22,21 @@ export async function GET(
     const mediaType = type === "movie" || type === "film" ? "movie"
       : details.seasons.length > 0 || ["tv", "series", "show", "tvshow", "anime"].includes(type ?? "") ? "tv"
       : null;
-    const imdbId = suppliedId && /^tt[0-9]{5,12}$/.test(suppliedId)
-      ? suppliedId
-      : mediaType ? await getTMDBImdbId(Number(details.tmdb_id), mediaType).catch(() => null) : null;
-    return NextResponse.json({ ...data, data: { ...details, imdb_id: imdbId } });
+    const [localized, imdbId] = await Promise.all([
+      localizeAnime(details, mediaType, locale, summaryOnly),
+      !externalIds || (suppliedId && /^tt[0-9]{5,12}$/.test(suppliedId))
+        ? suppliedId
+        : mediaType ? getTMDBImdbId(Number(details.tmdb_id), mediaType).catch(() => null) : null,
+    ]);
+    const payload = {
+      ...localized,
+      ...(localized.name !== details.name && { localized_title: true }),
+      ...(summaryOnly && { seasons: [] }),
+    };
+    return NextResponse.json({
+      ...data,
+      data: externalIds ? { ...payload, imdb_id: imdbId } : payload,
+    });
   } catch (e) {
     console.error("[api/anizium/anime] detail fetch failed", {
       id,
